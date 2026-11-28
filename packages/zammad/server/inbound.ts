@@ -111,7 +111,7 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 /**
  * `ids=a,b` and `ids=a&ids=b` (Atlas passes a repeated key as an array): deduped, ≤ 100.
  * Ids that are not UUIDs are left out like unknown ones, so one bad link (from another API
- * client or an old i-doit preference) does not blank the other assets of a ticket.
+ * client) does not blank the other assets of a ticket.
  */
 export function parseIds(value: string | string[] | undefined): string[] {
 	const ids = [

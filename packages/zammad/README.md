@@ -35,9 +35,9 @@ pages move to `/dashboard/<org>/x/zammad/tickets[/<id>]`, and the MCP tools beco
 ## The Atlas package in Zammad
 
 With the Atlas package installed in Zammad, agents link tickets to Atlas assets in Zammad and this
-extension shows and changes those links (`/api/v1/integration/atlas/…`). Without it, the Tickets tab
-finds tickets by their i-doit references (`preferences.idoit.object_ids` = `<asset id>@<org id>`),
-as the add-on did, and links can only be changed in Zammad.
+extension shows and changes those links (`/api/v1/integration/atlas/…`). Without it, tickets cannot
+be linked to assets: the Tickets pages work, the asset tab stays empty. (The add-on's i-doit
+references are gone along with Atlas's i-doit emulation.)
 
 In the package's settings in Zammad:
 

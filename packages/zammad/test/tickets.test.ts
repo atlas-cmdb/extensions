@@ -21,7 +21,6 @@ import {
 import { ASSET_A, fakeCtx, json, ORG, ticket, ZAMMAD } from './fakes.js';
 
 const lookupPath = `/api/v1/integration/atlas/assets/${ASSET_A}/tickets`;
-const idoit = (id: number) => ticket(id, { preferences: { idoit: { object_ids: [`${ASSET_A}@${ORG}`] } } });
 
 beforeEach(clearTicketCache);
 
@@ -50,15 +49,10 @@ describe('asset reverse lookup', () => {
 		expect(result.tickets.map((t) => t.id)).toEqual([7]);
 	});
 
-	it('falls back to the preferences search only when the package is missing (404)', async () => {
-		const ctx = fakeCtx((url) => {
-			if (url.pathname === lookupPath) return json({ error: 'No route' }, 404);
-			expect(url.pathname).toBe('/api/v1/tickets/search');
-			expect(url.searchParams.get('query')).toBe(`preferences.idoit.object_ids:"${ASSET_A}@${ORG}"`);
-			return json([idoit(3)]);
-		});
-		const result = await lookupAssetTickets(ctx, ASSET_A);
-		expect(result).toMatchObject({ source: 'search', tickets: [{ id: 3 }] });
+	it('reports a missing package (404) without searching tickets', async () => {
+		const ctx = fakeCtx(() => json({ error: 'No route' }, 404));
+		expect(await lookupAssetTickets(ctx, ASSET_A)).toEqual({ source: 'missing', tickets: [] });
+		expect(ctx.calls.zammad).toHaveLength(1);
 	});
 
 	it.each([
@@ -138,12 +132,12 @@ describe('ticket links', () => {
 
 		const without = fakeCtx((url) => {
 			if (url.pathname.startsWith('/api/v1/integration/')) return json({}, 404);
-			if (url.pathname === '/api/v1/tickets/7') return json(idoit(7));
+			if (url.pathname === '/api/v1/tickets/7') return json(ticket(7));
 			return json([]);
 		});
 		expect(await ticketView(without, { id: '7' })).toMatchObject({
 			links_managed: false,
-			assets: [{ id: ASSET_A }]
+			assets: []
 		});
 		await expect(ticketView(without, { ticket_id: 'abc' })).rejects.toMatchObject({ status: 404 });
 	});

@@ -147,7 +147,7 @@
 				{/each}
 			{:else if !ticket.links_managed}
 				<p class="atlas-muted atlas-small">
-					Links come from the ticket’s i-doit references. Install the Atlas package in Zammad to link assets from here.
+					Install the Atlas package in Zammad to link assets to this ticket.
 				</p>
 			{/if}
 		</section>

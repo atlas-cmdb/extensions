@@ -75,7 +75,7 @@
 				{health.atlas_package === true
 					? 'The Atlas package is installed in Zammad: ticket links are managed there and from Atlas.'
 					: health.atlas_package === false
-						? 'The Atlas package is not installed in Zammad: tickets are found by their i-doit references.'
+						? 'The Atlas package is not installed in Zammad: tickets cannot be linked to assets until it is.'
 						: ''}
 			</p>
 		{/if}
@@ -157,8 +157,8 @@
 			</li>
 		</ul>
 		<p class="atlas-muted atlas-small">
-			Without the package, the Tickets tab finds tickets by their i-doit references (<code>&lt;asset id&gt;@&lt;organisation id&gt;</code>)
-			and links can only be changed in Zammad.
+			Without the package, tickets cannot be linked to assets: the Tickets pages still work, the asset tab stays
+			empty.
 		</p>
 	</section>
 </div>

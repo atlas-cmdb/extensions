@@ -90,7 +90,7 @@ export type TicketView = ZammadTicketDetail & {
 };
 
 /** `asset-tickets`: tickets linked to an asset; `source` says where the links came from. */
-export type AssetTickets = { tickets: ZammadTicketSummary[]; source: 'package' | 'search' };
+export type AssetTickets = { tickets: ZammadTicketSummary[]; source: 'package' | 'missing' };
 
 export type AtlasMember = {
 	id: string;

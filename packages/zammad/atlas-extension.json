@@ -1,7 +1,7 @@
 {
 	"id": "zammad",
 	"name": "Zammad",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"publisher": "datalab",
 	"description": "Live Zammad tickets in Atlas: a ticket list and detail pages, the tickets of an asset, ticket links managed from both sides, calendar events and MCP tools.",
 	"icon": "ticket-perforated-fill",

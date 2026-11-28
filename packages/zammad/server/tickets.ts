@@ -245,7 +245,7 @@ export async function ticketView(ctx: Ctx, input: unknown): Promise<TicketView> 
 	const [withUser] = await withUsers(ctx, [ticket]);
 	return {
 		...withUser!,
-		assets: await resolveAssets(ctx.api, packaged ?? ticket.linked_asset_ids),
+		assets: await resolveAssets(ctx.api, packaged ?? []),
 		links_managed: packaged !== null
 	};
 }
@@ -265,8 +265,8 @@ export function clearTicketCache() {
 }
 
 /**
- * Tickets linked to an asset: from the Atlas package in Zammad, or, only when it is not
- * installed (404), the former `preferences.idoit.object_ids` search. A 401 or 403 is an error.
+ * Tickets linked to an asset, from the Atlas package in Zammad. Without the package (404)
+ * there are no links (`source: 'missing'`); a 401 or 403 is an error.
  */
 export async function lookupAssetTickets(
 	ctx: Pick<Ctx, 'organization' | 'settings' | 'api' | 'fetch'>,
@@ -279,7 +279,7 @@ export async function lookupAssetTickets(
 	const linked = await client.linkedTickets(ctx.organization.id, asset);
 	const value: AssetTickets = linked
 		? { tickets: linked, source: 'package' }
-		: { tickets: await client.assetTickets(ctx.organization.id, asset), source: 'search' };
+		: { tickets: [], source: 'missing' };
 	cache.set(key, { at: Date.now(), value });
 	if (cache.size > 1000) for (const [k, v] of cache) if (Date.now() - v.at >= CACHE_MS) cache.delete(k);
 	return value;

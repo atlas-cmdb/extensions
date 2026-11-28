@@ -70,9 +70,7 @@
 	<div>
 		<h3>Zammad tickets</h3>
 		<span class="atlas-muted atlas-small">
-			{result?.source === 'search'
-				? 'Tickets that reference this asset in their i-doit references.'
-				: 'Tickets linked to this asset in Zammad.'}
+			Tickets linked to this asset in Zammad.
 		</span>
 	</div>
 
@@ -83,6 +81,11 @@
 		</div>
 	{:else if !result}
 		<p class="atlas-muted">Loading live tickets…</p>
+	{:else if result.source === 'missing'}
+		<div class="atlas-card atlas-muted">
+			The Atlas package is not installed in Zammad, so tickets cannot be linked to assets yet. Install it in
+			Zammad; this extension's settings panel shows what to enter.
+		</div>
 	{:else if result.tickets.length === 0}
 		<div class="atlas-card atlas-muted">No Zammad ticket references this asset.</div>
 	{:else}

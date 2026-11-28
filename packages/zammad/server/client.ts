@@ -45,39 +45,6 @@ function scalarName(value: unknown): string | undefined {
 	}
 }
 
-function values(input: unknown): string[] {
-	if (Array.isArray(input)) return input.flatMap(values);
-	if (typeof input === 'string') {
-		try {
-			const parsed = JSON.parse(input);
-			if (parsed !== input) return values(parsed);
-		} catch {
-			// A plain string is the common case.
-		}
-		return input.split(/[\s,;]+/).filter(Boolean);
-	}
-	return [];
-}
-
-export function extractIdoitAssetIds(preferences: unknown, organizationId: string): string[] {
-	if (!preferences || typeof preferences !== 'object') return [];
-	const record = preferences as Record<string, unknown>;
-	const idoit = record.idoit;
-	const raw =
-		(idoit && typeof idoit === 'object'
-			? (idoit as Record<string, unknown>).object_ids
-			: undefined) ?? record['idoit.object_ids'];
-	const suffix = `@${organizationId}`;
-	return [
-		...new Set(
-			values(raw)
-				.filter((value) => value.endsWith(suffix))
-				.map((value) => value.slice(0, -suffix.length))
-				.filter(Boolean)
-		)
-	];
-}
-
 function requestError(status: number, retryAfter?: string | null): ZammadError {
 	let code: ZammadUpstreamErrorCode = 'upstream';
 	let message = 'Zammad could not complete the request.';
@@ -193,7 +160,8 @@ export class ZammadClient {
 			customer: scalarName(ticket.customer) ?? scalarName(ticket.customer_id),
 			created_at: String(ticket.created_at ?? ''),
 			updated_at: String(ticket.updated_at ?? ''),
-			linked_asset_ids: extractIdoitAssetIds(ticket.preferences, organizationId),
+			// filled from the Atlas package in Zammad by the reverse lookup
+			linked_asset_ids: [],
 			zammad_url: `${this.baseUrl}/#ticket/zoom/${ticket.id}`
 		};
 	}
@@ -228,20 +196,6 @@ export class ZammadClient {
 			count: raw.length,
 			total: Number.isFinite(total) ? total : raw.length
 		};
-	}
-
-	/** The former reverse lookup: an exact search on the i-doit style `preferences` reference. */
-	async assetTickets(organizationId: string, assetId: string): Promise<ZammadTicketSummary[]> {
-		const query = `preferences.idoit.object_ids:\"${assetId}@${organizationId}\"`;
-		const matches: ZammadTicketSummary[] = [];
-		let page = 1;
-		while (true) {
-			const result = await this.tickets(organizationId, page, 100, query);
-			matches.push(...result.items.filter((ticket) => ticket.linked_asset_ids.includes(assetId)));
-			if (result.count < result.per_page || page * result.per_page >= result.total) break;
-			page++;
-		}
-		return matches;
 	}
 
 	async allTickets(organizationId: string): Promise<ZammadTicketSummary[]> {

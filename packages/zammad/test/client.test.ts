@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { extractIdoitAssetIds, normalizeZammadBaseUrl, ZammadClient, ZammadError } from '../server/client.js';
+import { normalizeZammadBaseUrl, ZammadClient, ZammadError } from '../server/client.js';
 
 const jsonResponse = (body: unknown, status = 200, headers?: Record<string, string>) =>
 	new Response(JSON.stringify(body), {
@@ -59,51 +59,6 @@ describe('Zammad client', () => {
 		expect(String(url)).toContain('order_by=asc');
 	});
 
-	it('extracts every local reference and rejects foreign organizations', () => {
-		expect(
-			extractIdoitAssetIds(
-				{
-					idoit: {
-						object_ids: ['asset-a@org-1', 'asset-b@org-1', 'asset-c@org-2', 'asset-a@org-1']
-					}
-				},
-				'org-1'
-			)
-		).toEqual(['asset-a', 'asset-b']);
-		expect(extractIdoitAssetIds({ 'idoit.object_ids': '["asset-a@org-1"]' }, 'org-1')).toEqual([
-			'asset-a'
-		]);
-	});
-
-	it('performs an exact asset search and filters false-positive results', async () => {
-		const fetcher = vi.fn(async (_input: URL | RequestInfo, _init?: RequestInit) =>
-			jsonResponse([
-				{
-					id: 1,
-					number: '1001',
-					title: 'match',
-					preferences: { idoit: { object_ids: ['asset-a@org-1', 'asset-b@org-1'] } }
-				},
-				{
-					id: 2,
-					number: '1002',
-					title: 'foreign',
-					preferences: { idoit: { object_ids: ['asset-a@org-2'] } }
-				}
-			])
-		);
-		const result = await new ZammadClient(
-			'https://support.example.test',
-			'token',
-			fetcher as typeof fetch
-		).assetTickets('org-1', 'asset-a');
-		expect(String(fetcher.mock.calls[0]![0])).toContain(
-			encodeURIComponent('preferences.idoit.object_ids:"asset-a@org-1"')
-		);
-		expect(result.map(({ id }) => id)).toEqual([1]);
-		expect(result[0]!.linked_asset_ids).toEqual(['asset-a', 'asset-b']);
-	});
-
 	it('loads every accessible ticket page for calendar integration', async () => {
 		const firstPage = Array.from({ length: 100 }, (_, index) => ({
 			id: index + 1,
@@ -139,7 +94,6 @@ describe('Zammad client', () => {
 					title: 'Printer',
 					state: { name: 'open' },
 					priority: { name: '2 normal' },
-					preferences: { idoit: { object_ids: ['asset-a@org-1'] } }
 				})
 			)
 			.mockResolvedValueOnce(
