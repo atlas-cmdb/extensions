@@ -1,0 +1,38 @@
+{
+	"id": "ip-address",
+	"name": "IP Address Management",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Subnet overview for the assets in a chosen subnet category, with a dashboard widget.",
+	"icon": "diagram-3",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/ip-address",
+	"atlasApi": "^1.0",
+	"scopes": ["category:read", "asset:read"],
+	"settings": [
+		{
+			"name": "subnet-category",
+			"label": "Subnet Category",
+			"type": "category",
+			"description": "The category whose assets are the subnets"
+		}
+	],
+	"functions": [{ "name": "subnets" }, { "name": "summary" }],
+	"contributes": {
+		"navigation": [
+			{ "id": "subnets", "label": "IP addresses", "icon": "diagram-3", "page": "subnets", "order": 30 }
+		],
+		"pages": [
+			{ "path": "subnets", "title": "Subnets", "element": "ip-address-subnets-page", "load": "subnets" }
+		],
+		"widgets": [
+			{
+				"id": "summary",
+				"title": "Subnets",
+				"element": "ip-address-summary",
+				"sizes": ["1x1", "2x1"],
+				"defaultSize": "1x1"
+			}
+		],
+		"settingsPanel": { "element": "ip-address-settings" }
+	}
+}
