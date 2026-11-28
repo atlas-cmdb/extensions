@@ -53,7 +53,7 @@ Under `https://<atlas>/api/v1/x/zammad/<org>/`, with `Authorization: Bearer atla
 | --- | --- |
 | `GET ping` | `{ ok: true, organization: { id, name } }` |
 | `GET asset-types` | `{ types: [{ id, title }] }` (Atlas categories) |
-| `GET assets?ids=a,b` (or `ids=a&ids=b`) | `{ assets: [Asset] }`, at most 100, unknown ids left out |
+| `GET assets?ids=a,b` (or `ids=a&ids=b`) | `{ assets: [Asset] }`, at most 100, unknown and non-UUID ids left out |
 | `GET assets/search?query=&type=&limit=` | `{ assets: [Asset] }`, `limit` 1–100 (default 25), `type` a category id |
 | `POST webhooks/ticket-links` | `204`; `401` unless `X-Zammad-Signature: sha256=<hex HMAC-SHA256 of the body>` |
 

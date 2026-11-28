@@ -14,7 +14,7 @@ import { UUID, invalidateAsset } from './tickets.js';
  *
  *   GET  ping                     { ok, organization: { id, name } }
  *   GET  asset-types              { types: [{ id, title }] }       (Atlas categories)
- *   GET  assets?ids=a,b           { assets: [Asset] }               (≤ 100, unknown ids left out)
+ *   GET  assets?ids=a,b           { assets: [Asset] }               (≤ 100, unknown and non-UUID ids left out)
  *   GET  assets/search?query=&type=&limit=   { assets: [Asset] }   (limit ≤ 100)
  *   POST webhooks/ticket-links    204; 401 on a bad X-Zammad-Signature
  *
@@ -108,7 +108,11 @@ export function contractAsset(
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
-/** `ids=a,b` and `ids=a&ids=b` (Atlas passes a repeated key as an array): UUIDs, deduped, ≤ 100. */
+/**
+ * `ids=a,b` and `ids=a&ids=b` (Atlas passes a repeated key as an array): deduped, ≤ 100.
+ * Ids that are not UUIDs are left out like unknown ones, so one bad link (from another API
+ * client or an old i-doit preference) does not blank the other assets of a ticket.
+ */
 export function parseIds(value: string | string[] | undefined): string[] {
 	const ids = [
 		...new Set(
@@ -119,9 +123,7 @@ export function parseIds(value: string | string[] | undefined): string[] {
 		)
 	];
 	if (ids.length === 0) throw new BadRequest('ids is required');
-	const bad = ids.find((id) => !UUID.test(id));
-	if (bad) throw new BadRequest(`not an asset id: ${bad.slice(0, 60)}`);
-	return ids.slice(0, MAX_IDS);
+	return ids.filter((id) => UUID.test(id)).slice(0, MAX_IDS);
 }
 
 async function assetsByIds(ctx: InboundCtx, ids: string[]): Promise<ContractAsset[]> {

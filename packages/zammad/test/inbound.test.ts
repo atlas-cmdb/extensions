@@ -70,9 +70,15 @@ describe('inbound API', () => {
 		expect(parseIds(many.join(','))).toHaveLength(100);
 	});
 
-	it('refuses missing or malformed ids', async () => {
+	it('refuses missing ids and leaves non-UUID ids out', async () => {
 		expect(await inbound(request('assets', '', {}), ctx())).toMatchObject({ status: 400 });
-		expect(await inbound(request('assets', '', { ids: 'abc' }), ctx())).toMatchObject({ status: 400 });
+		expect(await inbound(request('assets', '', { ids: 'abc' }), ctx())).toMatchObject({
+			status: 200,
+			body: { assets: [] }
+		});
+		const mixed = await inbound(request('assets', '', { ids: `abc,${ASSET_A},12345` }), ctx());
+		expect(mixed).toMatchObject({ status: 200 });
+		expect((mixed.body as { assets: { id: string }[] }).assets.map((asset) => asset.id)).toEqual([ASSET_A]);
 	});
 
 	it('assets/search passes query, type and a capped limit to the asset API', async () => {
