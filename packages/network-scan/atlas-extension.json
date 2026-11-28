@@ -1,0 +1,58 @@
+{
+	"id": "network-scan",
+	"name": "Network Scan",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Discovers reachable devices by pinging IPv4 or IPv6 ranges from an Atlas agent in your network, with reachability and latency per address matched to assets.",
+	"icon": "radar",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/network-scan",
+	"atlasApi": "^1.1",
+	"scopes": ["agent:net.ping", "asset:read"],
+	"settings": [
+		{
+			"name": "subnets",
+			"label": "Subnets or IPs",
+			"type": "list",
+			"required": true,
+			"description": "Addresses or networks such as 192.168.1.0/24; each must be allowed by the agent policy."
+		},
+		{
+			"name": "agent-tags",
+			"label": "Agent tags",
+			"type": "list",
+			"description": "Run on an agent with these tags (e.g. its site). Empty: any agent of this organisation."
+		},
+		{
+			"name": "count",
+			"label": "Packets per host",
+			"type": "number",
+			"description": "1 to 10 (default 3)."
+		},
+		{
+			"name": "timeout",
+			"label": "Timeout per packet (ms)",
+			"type": "number",
+			"description": "100 to 30000 ms (default 1000)."
+		}
+	],
+	"storage": { "collections": { "pings": { "indexes": ["ip"] } } },
+	"functions": [{ "name": "results" }, { "name": "summary" }],
+	"jobs": [{ "name": "scan", "title": "Scan subnets", "schedule": "@every 1h", "timeoutSeconds": 3600 }],
+	"contributes": {
+		"navigation": [
+			{ "id": "scan", "label": "Network scan", "icon": "radar", "page": "scan", "order": 35 }
+		],
+		"pages": [
+			{ "path": "scan", "title": "Network scan", "element": "network-scan-page", "load": "results" }
+		],
+		"widgets": [
+			{
+				"id": "summary",
+				"title": "Network scan",
+				"element": "network-scan-summary",
+				"sizes": ["1x1", "2x1"],
+				"defaultSize": "1x1"
+			}
+		]
+	}
+}

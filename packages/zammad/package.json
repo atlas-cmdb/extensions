@@ -1,0 +1,26 @@
+{
+	"name": "@atlas-cmdb/ext-zammad",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Zammad helpdesk tickets for Atlas CMDB",
+	"license": "MIT",
+	"scripts": {
+		"build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server/index.mjs",
+		"build": "npm run build:server && atlas-ext build --out dist",
+		"dev": "atlas-ext dev --entry server/index.ts",
+		"test": "vitest run",
+		"check": "tsc --noEmit -p tsconfig.json"
+	},
+	"devDependencies": {
+		"@atlas-cmdb/extension-sdk": "file:../../../extension-sdk/packages/extension-sdk",
+		"@atlas-cmdb/ui": "file:../../../extension-sdk/packages/ui",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/node": "^24.0.0",
+		"esbuild": "^0.27.0",
+		"svelte": "^5.57.3",
+		"typescript": "^5.9.0",
+		"vite": "^8.3.8",
+		"vitest": "^4.0.0"
+	}
+}

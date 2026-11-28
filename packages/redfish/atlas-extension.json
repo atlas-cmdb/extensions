@@ -1,0 +1,50 @@
+{
+	"id": "redfish",
+	"name": "Redfish",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Discovers physical systems behind Redfish-compatible BMCs through an Atlas agent in your network, and shows live power, health and thermal readings.",
+	"icon": "hdd-network",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/redfish",
+	"atlasApi": "^1.1",
+	"scopes": ["agent:redfish.get", "agent:credentials", "asset:read"],
+	"settings": [
+		{
+			"name": "credential",
+			"label": "Credential",
+			"type": "credential",
+			"description": "The basic credential (Settings → Agents) the agent logs in to the BMCs with",
+			"required": true
+		},
+		{
+			"name": "agent-tags",
+			"label": "Agent tags",
+			"type": "list",
+			"description": "Use an agent with these tags. Empty: any agent of this organisation."
+		}
+	],
+	"storage": {
+		"collections": {
+			"endpoints": {},
+			"systems": { "indexes": ["endpoint", "asset_id"] }
+		}
+	},
+	"functions": [
+		{ "name": "systems" },
+		{ "name": "add-endpoint", "permission": "organization:manage" },
+		{ "name": "discovery-status", "permission": "organization:manage" },
+		{ "name": "remove-endpoint", "permission": "organization:manage" },
+		{ "name": "search-assets", "permission": "content:edit" },
+		{ "name": "link", "permission": "content:edit" },
+		{ "name": "unlink", "permission": "content:edit" },
+		{ "name": "system-for-asset" },
+		{ "name": "metrics" }
+	],
+	"jobs": [{ "name": "discover", "title": "Discover Redfish systems", "schedule": "@daily", "timeoutSeconds": 1800 }],
+	"contributes": {
+		"navigation": [{ "id": "systems", "label": "Redfish", "icon": "hdd-network", "page": "systems", "order": 40 }],
+		"pages": [{ "path": "systems", "title": "Redfish", "element": "redfish-systems-page", "load": "systems" }],
+		"assetTabs": [{ "id": "redfish", "label": "Redfish", "icon": "hdd-network", "element": "redfish-asset-tab" }],
+		"metrics": { "function": "metrics" }
+	}
+}

@@ -1,0 +1,158 @@
+{
+	"id": "zammad",
+	"name": "Zammad",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Live Zammad tickets in Atlas: a ticket list and detail pages, the tickets of an asset, ticket links managed from both sides, calendar events and MCP tools.",
+	"icon": "ticket-perforated-fill",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/zammad",
+	"atlasApi": "^1.1",
+	"runtime": { "isolation": "per-organization" },
+	"scopes": [
+		"net:setting:url",
+		"agent:http.request",
+		"agent:credentials",
+		"asset:read",
+		"category:read",
+		"member:read",
+		"organization:read"
+	],
+	"settings": [
+		{
+			"name": "url",
+			"label": "Zammad base URL",
+			"type": "url",
+			"required": true,
+			"description": "HTTPS URL of your Zammad instance"
+		},
+		{
+			"name": "route",
+			"label": "Connection",
+			"type": "select",
+			"description": "Direct: Atlas connects to Zammad with the API token. Agent: an Atlas agent in your network connects, with a header credential.",
+			"options": [
+				{ "value": "direct", "label": "Direct (API token)" },
+				{ "value": "agent", "label": "Through an Atlas agent" }
+			]
+		},
+		{
+			"name": "token",
+			"label": "API token",
+			"type": "secret",
+			"description": "Direct connection: a Zammad token with ticket.agent access"
+		},
+		{
+			"name": "credential",
+			"label": "Agent credential",
+			"type": "credential",
+			"description": "Agent connection: a header credential with name Authorization and value \"Token token=<token>\""
+		},
+		{
+			"name": "agent-tags",
+			"label": "Agent tags",
+			"type": "list",
+			"description": "Agent connection: only agents with all of these tags connect to Zammad"
+		},
+		{
+			"name": "webhook-secret",
+			"label": "Webhook secret",
+			"type": "secret",
+			"description": "Shared with the Atlas package in Zammad, which signs its ticket-link webhooks with it"
+		}
+	],
+	"storage": { "collections": { "user-mappings": {} } },
+	"functions": [
+		{ "name": "tickets" },
+		{ "name": "ticket" },
+		{ "name": "asset-tickets" },
+		{ "name": "health" },
+		{ "name": "members-and-mappings", "permission": "organization:manage" },
+		{ "name": "set-mapping", "permission": "organization:manage" },
+		{ "name": "delete-mapping", "permission": "organization:manage" },
+		{ "name": "link-ticket", "permission": "content:edit" },
+		{ "name": "unlink-ticket", "permission": "content:edit" },
+		{ "name": "find-assets", "permission": "content:edit" },
+		{ "name": "attachment" },
+		{ "name": "calendar-tickets" },
+		{ "name": "inbound" }
+	],
+	"inbound": [
+		{ "name": "ping", "function": "inbound", "methods": ["GET"] },
+		{ "name": "asset-types", "function": "inbound", "methods": ["GET"] },
+		{ "name": "assets", "function": "inbound", "methods": ["GET"] },
+		{ "name": "webhooks", "function": "inbound", "methods": ["POST"] }
+	],
+	"contributes": {
+		"navigation": [
+			{ "id": "tickets", "label": "Tickets", "icon": "ticket-perforated-fill", "page": "tickets", "order": 20 }
+		],
+		"pages": [
+			{ "path": "tickets", "title": "Tickets", "element": "zammad-tickets-page" },
+			{ "path": "tickets/[id]", "title": "Ticket", "element": "zammad-ticket-page" }
+		],
+		"assetTabs": [
+			{ "id": "tickets", "label": "Tickets", "icon": "ticket-perforated", "element": "zammad-asset-tickets" }
+		],
+		"settingsPanel": { "element": "zammad-settings" },
+		"calendarSources": [{ "id": "tickets", "label": "Tickets", "function": "calendar-tickets" }],
+		"mcpTools": [
+			{
+				"name": "list_tickets",
+				"description": "Search/list Zammad tickets for this organization.",
+				"function": "tickets",
+				"input": {
+					"type": "object",
+					"properties": {
+						"text": {
+							"type": "string",
+							"maxLength": 200,
+							"description": "Zammad search query. Omit to list without filtering."
+						},
+						"limit": {
+							"type": "integer",
+							"minimum": 1,
+							"maximum": 100,
+							"default": 25,
+							"description": "Maximum number of tickets to return, 1-100."
+						},
+						"offset": {
+							"type": "integer",
+							"minimum": 0,
+							"default": 0,
+							"description": "Number of tickets to skip, for pagination."
+						}
+					},
+					"additionalProperties": false
+				}
+			},
+			{
+				"name": "get_ticket",
+				"description": "Get a single Zammad ticket by ID, including its article history.",
+				"function": "ticket",
+				"input": {
+					"type": "object",
+					"properties": {
+						"ticket_id": {
+							"type": "integer",
+							"exclusiveMinimum": 0,
+							"description": "The ticket ID, from list_tickets."
+						}
+					},
+					"required": ["ticket_id"],
+					"additionalProperties": false
+				}
+			},
+			{
+				"name": "list_asset_tickets",
+				"description": "List Zammad tickets linked to a given asset.",
+				"function": "asset-tickets",
+				"input": {
+					"type": "object",
+					"properties": { "asset_id": { "type": "string", "format": "uuid" } },
+					"required": ["asset_id"],
+					"additionalProperties": false
+				}
+			}
+		]
+	}
+}
