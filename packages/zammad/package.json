@@ -1,6 +1,6 @@
 {
 	"name": "@atlas-cmdb/ext-zammad",
-	"version": "1.0.1",
+	"version": "1.0.2",
 	"private": true,
 	"type": "module",
 	"description": "Zammad helpdesk tickets for Atlas CMDB",

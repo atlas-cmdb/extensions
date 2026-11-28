@@ -41,13 +41,13 @@ references are gone along with Atlas's i-doit emulation.)
 
 In the package's settings in Zammad:
 
-1. **Atlas base URL:** `https://<atlas>/api/v1/x/zammad/<organisation id>` (the settings panel shows it).
+1. **Atlas base URL:** `https://<atlas>/api/v1/organizations/<organisation id>/extensions/zammad/inbound` (the settings panel shows it).
 2. **Atlas token:** create an inbound token on the extension's **Configure** page in Atlas.
 3. **Webhook secret:** the value of this extension's **Webhook secret** setting.
 
 ### Inbound API
 
-Under `https://<atlas>/api/v1/x/zammad/<org>/`, with `Authorization: Bearer atlasi_…`:
+Under `https://<atlas>/api/v1/organizations/<org>/extensions/zammad/inbound/`, with `Authorization: Bearer atlasi_…`:
 
 | Request | Answer |
 | --- | --- |

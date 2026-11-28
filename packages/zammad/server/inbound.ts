@@ -9,7 +9,7 @@ import {
 import { UUID, invalidateAsset } from './tickets.js';
 
 /**
- * Inbound API the Atlas package in Zammad calls, at `/api/v1/x/zammad/<org>/<endpoint>/<path>`
+ * Inbound API the Atlas package in Zammad calls, at `/api/v1/organizations/<org>/extensions/zammad/inbound/<endpoint>/<path>`
  * with an inbound token (Atlas checks it, the entitlement and the rate limit before this runs):
  *
  *   GET  ping                     { ok, organization: { id, name } }

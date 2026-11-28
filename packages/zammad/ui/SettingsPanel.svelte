@@ -17,7 +17,9 @@
 	const canManage = $derived(!!atlas?.user.permissions.includes('organization:manage'));
 	const mappings = $derived(Object.entries(data?.mappings ?? {}));
 	const unmapped = $derived((data?.owners ?? []).filter((owner) => !(owner in (data?.mappings ?? {}))));
-	const inboundUrl = $derived(atlas ? `${location.origin}/api/v1/x/zammad/${atlas.org.id}` : '');
+	const inboundUrl = $derived(
+		atlas ? `${location.origin}/api/v1/organizations/${atlas.org.id}/extensions/zammad/inbound` : ''
+	);
 
 	$effect(() => {
 		if (!atlas) return;
