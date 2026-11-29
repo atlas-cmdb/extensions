@@ -17,11 +17,11 @@ jobs:
       run:
         working-directory: extensions
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { path: extensions }
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { repository: atlas-cmdb/extension-sdk, path: extension-sdk }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 24 }
       - run: npm ci || npm install
         working-directory: extension-sdk
@@ -34,14 +34,14 @@ jobs:
 
       # releases only: image, then the signed package that pins its digest
       - if: startsWith(github.ref, 'refs/tags/')
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - if: startsWith(github.ref, 'refs/tags/')
         id: image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: extensions/packages/redfish
           push: true
@@ -54,6 +54,6 @@ jobs:
           npm run build -w packages/redfish -- --image "ghcr.io/atlas-cmdb/redfish@${{ steps.image.outputs.digest }}" --key "$RUNNER_TEMP/datalab.key"
           rm "$RUNNER_TEMP/datalab.key"
       - if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: extensions/packages/redfish/dist/*.atlasx
