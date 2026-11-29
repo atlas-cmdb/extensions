@@ -31,12 +31,10 @@ version to the index.
 
 ## Development
 
-The packages build against the [SDK](https://github.com/atlas-cmdb/extension-sdk) source (also on npm
-as `@atlas-cmdb/extension-sdk`), so check it out next to this repository:
+The packages use the [extension SDK](https://github.com/atlas-cmdb/extension-sdk) from npm
+(`@atlas-cmdb/extension-sdk` and `@atlas-cmdb/ui`):
 
 ```sh
-git clone https://github.com/atlas-cmdb/extension-sdk ../extension-sdk
-(cd ../extension-sdk && npm install && npm run build)
 npm install
 npm test
 ```

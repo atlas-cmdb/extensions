@@ -19,15 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: { path: extensions }
-      - uses: actions/checkout@v7
-        with: { repository: atlas-cmdb/extension-sdk, path: extension-sdk }
       - uses: actions/setup-node@v7
-        with: { node-version: 24 }
-      - run: npm ci || npm install
-        working-directory: extension-sdk
-      - run: npm run build
-        working-directory: extension-sdk
-      - run: npm install
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: extensions/package-lock.json
+      - run: npm ci
       - run: npm test -w packages/redfish
       - run: npm run check -w packages/redfish
       - run: npm run build:server -w packages/redfish
