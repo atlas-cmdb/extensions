@@ -31,7 +31,8 @@ version to the index.
 
 ## Development
 
-The SDK is not published to npm yet; check it out next to this repository:
+The packages build against the [SDK](https://github.com/atlas-cmdb/extension-sdk) source (also on npm
+as `@atlas-cmdb/extension-sdk`), so check it out next to this repository:
 
 ```sh
 git clone https://github.com/atlas-cmdb/extension-sdk ../extension-sdk
