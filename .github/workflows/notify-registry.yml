@@ -1,0 +1,36 @@
+name: notify registry
+
+# The registry (atlas-cmdb/registry) turns new releases of this repository into a pull request
+# that publishes them. Its hourly sync often does not run (GitHub drops scheduled runs under
+# load), so a successful release (a `<package>-v<version>` tag) starts that sync straight away.
+# The hourly schedule stays as a fallback.
+#
+# Needs REGISTRY_DISPATCH_TOKEN: a fine-grained token with Actions: read and write on
+# atlas-cmdb/registry only. Without it this workflow warns and the schedule picks the release up.
+on:
+  workflow_run:
+    workflows: [ip-address, network-scan, redfish, zammad]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  notify:
+    # Tag pushes only: their head_branch is the tag, e.g. zammad-v1.0.3.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      contains(github.event.workflow_run.head_branch, '-v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the registry sync
+        env:
+          GH_TOKEN: ${{ secrets.REGISTRY_DISPATCH_TOKEN }}
+          RELEASE: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::REGISTRY_DISPATCH_TOKEN is not set: the registry picks up $RELEASE on its next scheduled sync."
+            exit 0
+          fi
+          gh workflow run sync.yml -R atlas-cmdb/registry
+          echo "Registry sync started for $RELEASE."
