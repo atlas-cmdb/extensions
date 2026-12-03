@@ -36,11 +36,16 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # amd64 and arm64 (Apple Silicon, Graviton). The image only copies the JS bundle onto
+      # distroless Node, with no RUN step, so buildx needs no QEMU.
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: docker/setup-buildx-action@v4
       - if: startsWith(github.ref, 'refs/tags/')
         id: image
         uses: docker/build-push-action@v7
         with:
           context: extensions/packages/network-scan
+          platforms: linux/amd64,linux/arm64
           push: true
           tags: ghcr.io/atlas-cmdb/network-scan:${{ github.ref_name }}
       - if: startsWith(github.ref, 'refs/tags/')
