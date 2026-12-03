@@ -18,10 +18,14 @@ function fakeRecords() {
 	const at = () => new Date(Date.UTC(2026, 0, 1, 0, 0, clock++)).toISOString();
 	return {
 		rows,
-		put: vi.fn(async (key: string, data: any) => {
-			const time = at();
-			rows.set(key, { data, created_at: rows.get(key)?.created_at ?? time, updated_at: time });
-			return { id: key, key, data, created_at: time, updated_at: time };
+		putMany: vi.fn(async (records: { key: string; data: any }[]) => {
+			let created = 0;
+			for (const { key, data } of records) {
+				const time = at();
+				if (!rows.has(key)) created++;
+				rows.set(key, { data, created_at: rows.get(key)?.created_at ?? time, updated_at: time });
+			}
+			return { created, updated: records.length - created };
 		}),
 		list: vi.fn(async ({ limit = 50, cursor }: { limit?: number; cursor?: string } = {}) => {
 			const all = [...rows.entries()].map(([key, row]) => ({ id: key, key, ...row }));
@@ -158,7 +162,11 @@ describe('scan job', () => {
 			{ targets: ['10.0.0.0/30'], count: 3, timeout_ms: 1000 },
 			{ tags: ['dc1'], timeoutSeconds: 64 }
 		]);
-		expect(store.put).toHaveBeenCalledTimes(2);
+		expect(store.putMany).toHaveBeenCalledTimes(1);
+		expect(store.putMany.mock.calls[0]![0].map((record: { key: string }) => record.key)).toEqual([
+			'10.0.0.1',
+			'10.0.0.2'
+		]);
 		expect(store.rows.get('10.0.0.1')!.data).toMatchObject({
 			ip: '10.0.0.1',
 			online: true,
@@ -170,6 +178,19 @@ describe('scan job', () => {
 			'10.0.0.0/30: 1 of 2 online (4 address(es), job job-a)',
 			'10.9.0.0/24: No agent can run this job: ams-1: 10.9.0.0/24 is outside the allowed networks'
 		]);
+	});
+
+	it('stores a whole /24 in one bulk write, not one request per address', async () => {
+		const { ctx, run, store, log } = fakeCtx({ subnets: ['192.168.1.0/24'] });
+		const hosts = Array.from({ length: 254 }, (_, i) => `192.168.1.${i + 1}`);
+		run.mockResolvedValue({
+			job: { id: 'job-24' },
+			results: hosts.map((ip, i) => (i < 12 ? up(ip) : down(ip)))
+		});
+		await expect(scan(ctx)).resolves.toEqual({ subnets: 1, failed: 0, saved: 254 });
+		expect(store.putMany).toHaveBeenCalledTimes(1);
+		expect(store.rows.size).toBe(254);
+		expect(log).toEqual(['192.168.1.0/24: 12 of 254 online (256 address(es), job job-24)']);
 	});
 
 	it('remembers when an address that went offline last answered', async () => {
@@ -203,7 +224,7 @@ describe('scan job', () => {
 
 	it('counts a subnet whose results could not be stored as failed', async () => {
 		const store = fakeRecords();
-		store.put.mockRejectedValue(new AtlasApiError(507, 'record_limit', 'The extension reached its record limit'));
+		store.putMany.mockRejectedValue(new AtlasApiError(507, 'record_limit', 'The extension reached its record limit'));
 		const { ctx, run, log } = fakeCtx({ subnets: ['10.0.0.1'] }, store);
 		run.mockResolvedValue({ job: { id: 'j' }, results: [up('10.0.0.1')] });
 		await expect(scan(ctx)).rejects.toThrow('No subnet could be scanned');

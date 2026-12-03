@@ -73,15 +73,17 @@ export async function scan(ctx: ScanContext) {
 				{ tags, timeoutSeconds: agentTimeoutSeconds(subnet, count, timeout) }
 			);
 			const now = new Date().toISOString();
-			for (let i = 0; i < results.length; i += 10)
-				await Promise.all(
-					results.slice(i, i + 10).map((result) =>
-						store.put(result.ip, {
-							...pingStat(result),
-							last_seen: result.online ? now : (lastSeen.get(result.ip) ?? null)
-						})
-					)
-				);
+			// in batches of 500 (one request each), not one request per address: a /24 has 254
+			// addresses and the API allows 30 writes a minute
+			await store.putMany(
+				results.map((result) => ({
+					key: result.ip,
+					data: {
+						...pingStat(result),
+						last_seen: result.online ? now : (lastSeen.get(result.ip) ?? null)
+					}
+				}))
+			);
 			saved += results.length;
 			const online = results.filter((result) => result.online).length;
 			ctx.log(
