@@ -12,7 +12,8 @@ address, plus a dashboard widget with online/total and the last scan.
 - **Job:** `scan` ("Scan subnets", `@every 1h`): one agent job per subnet. A subnet the agents
   refuse or that fails is logged and skipped; the run fails only when no subnet could be scanned.
 - **Storage:** `pings`, one record per address (key: the IP), in the add-on's `ping_stat` shape
-  plus `last_seen`
+  plus `last_seen`. A subnet's results are written in bulk, 500 per request (1.1.0, Atlas with
+  `atlasApi` 1.5); 1.0.0 wrote one request per address and hit the API's write rate limit on a /24.
 - **Functions:** `results` (also the page's `load`; `{ assets: false }` skips the asset match),
   `summary`
 
@@ -27,6 +28,6 @@ It replaces the Network Scan add-on that used to be built into Atlas.
 
 ```sh
 npm run build:server
-docker build -t ghcr.io/atlas-cmdb/network-scan:1.0.0 .
+docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/atlas-cmdb/network-scan:1.1.0 --push .
 npm run build -- --image ghcr.io/atlas-cmdb/network-scan@sha256:<digest> --key ../../../keys/datalab.key
 ```

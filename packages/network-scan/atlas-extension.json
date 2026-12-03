@@ -1,12 +1,12 @@
 {
 	"id": "network-scan",
 	"name": "Network Scan",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"publisher": "datalab",
 	"description": "Discovers reachable devices by pinging IPv4 or IPv6 ranges from an Atlas agent in your network, with reachability and latency per address matched to assets.",
 	"icon": "radar",
 	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/network-scan",
-	"atlasApi": "^1.1",
+	"atlasApi": "^1.5",
 	"scopes": ["agent:net.ping", "asset:read"],
 	"settings": [
 		{
