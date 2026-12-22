@@ -13,7 +13,7 @@
 		"check": "tsc --noEmit -p tsconfig.json"
 	},
 	"devDependencies": {
-		"@atlas-cmdb/extension-sdk": "^0.7.0",
+		"@atlas-cmdb/extension-sdk": "^0.8.0",
 		"@atlas-cmdb/ui": "^0.5.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@types/node": "^24.0.0",
