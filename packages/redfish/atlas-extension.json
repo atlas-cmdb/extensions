@@ -1,12 +1,12 @@
 {
 	"id": "redfish",
 	"name": "Redfish",
-	"version": "1.1.2",
+	"version": "1.2.0",
 	"publisher": "datalab",
 	"description": "Discovers physical systems behind Redfish-compatible BMCs through an Atlas agent in your network, and shows live power, health and thermal readings.",
 	"icon": "hdd-network",
 	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/redfish",
-	"atlasApi": "^1.6",
+	"atlasApi": "^1.7",
 	"scopes": ["agent:redfish.get", "agent:credentials", "asset:read", "assets:reconcile"],
 	"settings": [
 		{
@@ -36,14 +36,14 @@
 		}
 	},
 	"functions": [
-		{ "name": "systems" },
+		{ "name": "systems", "shared": true },
 		{ "name": "add-endpoint", "permission": "organization:manage" },
 		{ "name": "discovery-status", "permission": "organization:manage" },
 		{ "name": "remove-endpoint", "permission": "organization:manage" },
 		{ "name": "search-assets", "permission": "content:edit" },
 		{ "name": "link", "permission": "content:edit" },
 		{ "name": "unlink", "permission": "content:edit" },
-		{ "name": "system-for-asset" },
+		{ "name": "system-for-asset", "shared": true },
 		{ "name": "metrics" }
 	],
 	"jobs": [{ "name": "discover", "title": "Discover Redfish systems", "schedule": "@daily", "timeoutSeconds": 1800 }],

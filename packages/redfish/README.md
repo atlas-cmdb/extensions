@@ -11,6 +11,10 @@ power draw and hottest temperature show on the asset page, in DCIM and in a Redf
 - **Functions:** `systems` (the page's `load`), `add-endpoint`, `discovery-status`,
   `remove-endpoint` (Managers), `search-assets`, `link`, `unlink` (Editors), `system-for-asset`
   (the asset tab), `metrics` (`contributes.metrics`)
+- **Shared with other extensions** (Atlas extension API 1.7): `systems` and `system-for-asset`
+  (`{ "asset_id": "…" }`), both read-only. Name `redfish` in `dependencies` or
+  `optionalDependencies`, ask for `extensions:call:redfish`, then
+  `ctx.extensions.call('redfish', 'system-for-asset', { asset_id })`
 - **Job:** `discover` (`@daily`) re-discovers the systems of every endpoint
 
 Adding an endpoint runs discovery at once and refuses a BMC the agent could not read or that has
@@ -33,6 +37,6 @@ It replaces the Redfish add-on that used to be built into Atlas.
 
 ```sh
 npm run build:server
-docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/atlas-cmdb/redfish:1.1.2 --push .
+docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/atlas-cmdb/redfish:1.2.0 --push .
 npm run build -- --image ghcr.io/atlas-cmdb/redfish@sha256:<digest> --key ../../../keys/datalab.key
 ```
