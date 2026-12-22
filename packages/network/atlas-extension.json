@@ -1,0 +1,81 @@
+{
+	"id": "network",
+	"name": "Network topology",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Reads switches and routers over SNMP and their LLDP and CDP neighbours, and draws how devices are connected so impact follows the network.",
+	"icon": "diagram-3",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/network",
+	"atlasApi": "^1.6",
+	"scopes": ["agent:snmp.walk", "agent:credentials", "category:read", "asset:read", "asset:write", "assets:reconcile", "relation:read", "relation:write"],
+	"settings": [
+		{
+			"name": "switches",
+			"label": "Switches and routers",
+			"type": "list",
+			"description": "Addresses to read, the core of the network first: connections point towards it. Add the name of a credential after an address when it needs its own.",
+			"required": true
+		},
+		{
+			"name": "credential",
+			"label": "SNMP credential",
+			"type": "credential",
+			"description": "An SNMP community or SNMPv3 user (Settings → Agents) with read access",
+			"required": true
+		},
+		{
+			"name": "switch-category",
+			"label": "Category for switches",
+			"type": "category",
+			"description": "Where the devices you list above are registered",
+			"required": true
+		},
+		{
+			"name": "neighbour-category",
+			"label": "Category for other neighbours",
+			"type": "category",
+			"description": "Optional. Devices that switches see but that are not in the list. Leave empty to skip them."
+		},
+		{
+			"name": "port-category",
+			"label": "Category for ports",
+			"type": "category",
+			"description": "Optional. Registers each physical port as part of its switch."
+		},
+		{
+			"name": "agent-tags",
+			"label": "Agent tags",
+			"type": "list",
+			"description": "Use an agent with these tags. Empty: any agent of this organisation."
+		}
+	],
+	"storage": {
+		"collections": { "seen": { "indexes": ["source"] }, "links": { "indexes": ["source"] }, "readings": {} }
+	},
+	"jobs": [{ "name": "discover", "title": "Read the network", "schedule": "@daily", "timeoutSeconds": 3600 }],
+	"fields": [
+		{ "name": "management_address", "label": "Management address", "type": "text", "searchable": true },
+		{ "name": "model", "label": "Model", "type": "text" },
+		{ "name": "software", "label": "Software", "type": "text" },
+		{ "name": "port_status", "label": "Port status", "type": "text" },
+		{ "name": "port_speed", "label": "Speed", "type": "number", "unit": "Mbit/s" },
+		{ "name": "port_description", "label": "Port description", "type": "text" }
+	],
+	"relationKinds": [
+		{
+			"name": "connected_to",
+			"label": "Connected to",
+			"reverseLabel": "Connects",
+			"description": "A network connection seen over LLDP or CDP, towards the core of the network",
+			"icon": "ethernet",
+			"effects": { "forward": { "INACTIVE": "INACTIVE", "MAINTENANCE": "INACTIVE" } },
+			"properties": {
+				"local_port": { "type": "string", "label": "Port" },
+				"remote_port": { "type": "string", "label": "Port at the other side" }
+			}
+		}
+	],
+	"contributes": {
+		"categoryToggle": { "label": "Network details", "description": "Shows the management address, model, software and port details that the network discovery reads." }
+	}
+}

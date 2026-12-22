@@ -1,0 +1,69 @@
+{
+	"id": "endpoints",
+	"name": "Endpoints and software",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Registers laptops, desktops and servers from Microsoft Intune or osquery, with the software installed on them.",
+	"icon": "laptop",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/endpoints",
+	"atlasApi": "^1.6",
+	"scopes": ["category:read", "asset:read", "asset:write", "assets:reconcile", "net:host:login.microsoftonline.com:443", "net:host:graph.microsoft.com:443"],
+	"settings": [
+		{
+			"name": "endpoint-category",
+			"label": "Category for endpoints",
+			"type": "category",
+			"required": true
+		},
+		{
+			"name": "tracked-software",
+			"label": "Licensed software",
+			"type": "list",
+			"description": "Names to keep on each endpoint, so licences can count them. An asterisk matches anything, as in Microsoft Visio*."
+		},
+		{
+			"name": "forget-days",
+			"label": "Forget after days",
+			"type": "number",
+			"description": "Endpoints that osquery has not reported for this long count as gone. Default 30."
+		},
+		{ "name": "tenant-id", "label": "Intune: tenant ID", "type": "text", "description": "Leave empty to use only osquery" },
+		{
+			"name": "client-id",
+			"label": "Intune: client ID",
+			"type": "text",
+			"description": "Of an app registration with the application permission DeviceManagementManagedDevices.Read.All"
+		},
+		{ "name": "client-secret", "label": "Intune: client secret", "type": "secret" }
+	],
+	"storage": {
+		"collections": {
+			"seen": { "indexes": ["source"] },
+			"links": { "indexes": ["source"] },
+			"software": { "indexes": ["owner"] },
+			"reports": {}
+		}
+	},
+	"functions": [{ "name": "search" }, { "name": "asset" }, { "name": "report" }],
+	"inbound": [{ "name": "osquery", "function": "report", "methods": ["POST"] }],
+	"jobs": [{ "name": "collect", "title": "Update endpoints and software", "schedule": "@daily", "timeoutSeconds": 3600 }],
+	"fields": [
+		{ "name": "model", "label": "Model", "type": "text", "searchable": true },
+		{ "name": "operating_system", "label": "Operating system", "type": "text", "searchable": true },
+		{ "name": "licensed_software", "label": "Licensed software", "type": "tags", "searchable": true }
+	],
+	"contributes": {
+		"categoryToggle": { "label": "Endpoint details", "description": "Shows the model, operating system and licensed software of endpoints." },
+		"navigation": [{ "id": "software", "label": "Software", "icon": "laptop", "page": "software", "order": 44 }],
+		"pages": [
+			{
+				"path": "software",
+				"title": "Installed software",
+				"description": "What is installed on your endpoints, and in which version",
+				"element": "endpoints-software-page",
+				"load": "search"
+			}
+		],
+		"assetTabs": [{ "id": "software", "label": "Software", "icon": "laptop", "element": "endpoints-asset-tab", "when": "category" }]
+	}
+}

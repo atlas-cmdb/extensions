@@ -1,13 +1,13 @@
 {
 	"id": "redfish",
 	"name": "Redfish",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"publisher": "datalab",
 	"description": "Discovers physical systems behind Redfish-compatible BMCs through an Atlas agent in your network, and shows live power, health and thermal readings.",
 	"icon": "hdd-network",
 	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/redfish",
-	"atlasApi": "^1.1",
-	"scopes": ["agent:redfish.get", "agent:credentials", "asset:read"],
+	"atlasApi": "^1.6",
+	"scopes": ["agent:redfish.get", "agent:credentials", "asset:read", "assets:reconcile"],
 	"settings": [
 		{
 			"name": "credential",
@@ -21,6 +21,12 @@
 			"label": "Agent tags",
 			"type": "list",
 			"description": "Use an agent with these tags. Empty: any agent of this organisation."
+		},
+		{
+			"name": "reconcile-category",
+			"label": "Destination category",
+			"type": "category",
+			"description": "Optional. Match or create assets for discovered systems and link them automatically."
 		}
 	],
 	"storage": {

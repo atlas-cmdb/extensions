@@ -64,7 +64,7 @@ export async function allRecords<T>(records: Pick<Records<T>, 'list'>, where?: R
 	return all;
 }
 
-/** Save every system in a discovery result, keeping existing asset links; returns their names. */
+/** Save every system in a discovery result, keeping existing asset links. */
 export async function saveSystems(records: Records<SystemData>, endpoint: string, resources: RedfishResource[]) {
 	const collection = resources.find((resource) => resource.path === SYSTEMS);
 	if (!collection?.body) {
@@ -72,13 +72,13 @@ export async function saveSystems(records: Records<SystemData>, endpoint: string
 		throw new Error(`${endpoint}${SYSTEMS}: ${reason}`);
 	}
 	const existing = new Map((await allRecords(records, { endpoint })).map((record) => [record.key, record.data]));
-	const saved: string[] = [];
+	const saved: ExtensionRecord<SystemData>[] = [];
 	for (const resource of resources) {
 		if (resource.path === SYSTEMS || !resource.body || (resource.status ?? 500) >= 400) continue;
 		const system = resource.body;
 		const key = systemKey(endpoint, resource.path);
 		const previous = existing.get(key);
-		await records.put(key, {
+		saved.push(await records.put(key, {
 			endpoint,
 			system_path: resource.path,
 			chassis_path: system.Links?.Chassis?.[0]?.['@odata.id'] ?? null,
@@ -90,9 +90,9 @@ export async function saveSystems(records: Records<SystemData>, endpoint: string
 			health: system.Status?.Health,
 			synced_at: new Date().toISOString(),
 			asset_id: previous?.asset_id ?? null,
-			asset_name: previous?.asset_name ?? null
-		});
-		saved.push(`${system.Name ?? resource.path} (${system.Model ?? 'unknown model'})`);
+			asset_name: previous?.asset_name ?? null,
+			...(previous?.manual_link !== undefined && { manual_link: previous.manual_link })
+		}));
 	}
 	return saved;
 }

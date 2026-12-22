@@ -1,0 +1,72 @@
+{
+	"id": "kubernetes",
+	"name": "Kubernetes",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Registers clusters, nodes, namespaces and workloads through an Atlas agent with a read-only service account, and shows which nodes each workload runs on.",
+	"icon": "boxes",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/kubernetes",
+	"atlasApi": "^1.6",
+	"scopes": ["agent:http.request", "agent:credentials", "category:read", "asset:read", "asset:write", "assets:reconcile", "relation:read", "relation:write"],
+	"settings": [
+		{
+			"name": "clusters",
+			"label": "API servers",
+			"type": "list",
+			"description": "Such as https://k8s.example.net:6443. Each further cluster needs its own token: add the name of its credential after the address.",
+			"required": true
+		},
+		{
+			"name": "credential",
+			"label": "Token",
+			"type": "credential",
+			"description": "A bearer credential with the token of a service account that may list nodes, namespaces, pods and workloads",
+			"required": true
+		},
+		{
+			"name": "workload-category",
+			"label": "Category for workloads",
+			"type": "category",
+			"description": "Deployments, stateful sets, daemon sets and cron jobs",
+			"required": true
+		},
+		{ "name": "node-category", "label": "Category for nodes", "type": "category", "description": "Optional" },
+		{ "name": "namespace-category", "label": "Category for namespaces", "type": "category", "description": "Optional" },
+		{ "name": "cluster-category", "label": "Category for clusters", "type": "category", "description": "Optional" },
+		{
+			"name": "skip-namespaces",
+			"label": "Namespaces to skip",
+			"type": "list",
+			"description": "An asterisk matches anything, as in kube-*"
+		},
+		{
+			"name": "agent-tags",
+			"label": "Agent tags",
+			"type": "list",
+			"description": "Use an agent with these tags. Empty: any agent of this organisation."
+		}
+	],
+	"storage": { "collections": { "seen": { "indexes": ["source"] }, "links": { "indexes": ["source"] } } },
+	"jobs": [{ "name": "discover", "title": "Read the clusters", "schedule": "@hourly", "timeoutSeconds": 3000 }],
+	"fields": [
+		{ "name": "kind", "label": "Kind", "type": "text" },
+		{ "name": "namespace", "label": "Namespace", "type": "text", "searchable": true },
+		{ "name": "images", "label": "Images", "type": "textarea", "searchable": true },
+		{ "name": "version", "label": "Kubernetes version", "type": "text" },
+		{ "name": "operating_system", "label": "Operating system", "type": "text" },
+		{ "name": "address", "label": "Internal address", "type": "text", "searchable": true }
+	],
+	"relationKinds": [
+		{
+			"name": "runs_on",
+			"label": "Runs on",
+			"reverseLabel": "Runs",
+			"description": "A node that runs pods of this workload. A workload can run on several nodes, and works as long as one of them does.",
+			"icon": "hdd-stack",
+			"effects": { "forward": { "INACTIVE": "INACTIVE", "MAINTENANCE": "MAINTENANCE", "DEPRECATED": "DEGRADED" } }
+		}
+	],
+	"contributes": {
+		"categoryToggle": { "label": "Kubernetes details", "description": "Shows the kind, namespace and images of workloads, and the version and address of nodes." }
+	}
+}

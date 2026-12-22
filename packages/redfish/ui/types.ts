@@ -15,6 +15,8 @@ export type SystemData = {
 	/** the linked Atlas asset, if any */
 	asset_id: string | null;
 	asset_name: string | null;
+	/** True after an editor links or unlinks this system. */
+	manual_link?: boolean;
 };
 
 /** A configured BMC (record of the `endpoints` collection). */

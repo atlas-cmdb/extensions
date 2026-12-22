@@ -115,12 +115,13 @@ export function fakeCtx(
 		throw new AtlasApiError(404, 'asset_not_found', 'Asset not found');
 	});
 	const log: string[] = [];
+	const post = vi.fn();
 	const ctx = {
 		organization: { id: options.organization ?? 'org-1' },
 		user: options.permissions === null ? undefined : { id: 'user-1', permissions: options.permissions ?? ['organization:view', 'content:edit', 'organization:manage'] },
 		settings,
-		api: { agents, records: store.records, get },
+		api: { agents, records: store.records, get, post },
 		log: (line: string) => void log.push(line)
 	};
-	return { ctx: ctx as unknown as Ctx & { log: (line: string) => void }, agents, store, get, log };
+	return { ctx: ctx as unknown as Ctx & { log: (line: string) => void }, agents, store, get, post, log };
 }

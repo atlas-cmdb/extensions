@@ -1,0 +1,23 @@
+{
+	"name": "@atlas-cmdb/ext-kubernetes",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Kubernetes inventory for Atlas CMDB",
+	"license": "MIT",
+	"scripts": {
+		"build:server": "esbuild server/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/server/index.mjs",
+		"build": "npm run build:server && atlas-ext build --out dist",
+		"dev": "atlas-ext dev --entry server/index.ts",
+		"test": "vitest run",
+		"check": "tsc --noEmit -p tsconfig.json"
+	},
+	"devDependencies": {
+		"@atlas-cmdb/discovery": "^1.0.0",
+		"@atlas-cmdb/extension-sdk": "^0.8.0",
+		"@types/node": "^24.0.0",
+		"esbuild": "^0.27.0",
+		"typescript": "^5.9.0",
+		"vitest": "^4.0.0"
+	}
+}

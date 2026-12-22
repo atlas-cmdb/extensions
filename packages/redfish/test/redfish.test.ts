@@ -5,7 +5,7 @@ import { fakeStore, systems } from './fake.js';
 describe('Redfish discovery results', () => {
 	it('saves discovered systems from a redfish.get result', async () => {
 		const store = fakeStore();
-		expect(await saveSystems(store.records('systems') as any, 'bmc-1', systems)).toEqual(['web-1 (R650)']);
+		expect(await saveSystems(store.records('systems') as any, 'bmc-1', systems)).toHaveLength(1);
 		expect(store.rows('systems')[0]!.data).toMatchObject({
 			endpoint: 'bmc-1',
 			system_path: '/redfish/v1/Systems/1',

@@ -63,9 +63,10 @@ function fakeCtx(settings: Record<string, unknown>, store = fakeRecords()) {
 		data: [],
 		next_cursor: null
 	}));
-	const api = { agents: { run }, records: () => store, get };
+	const post = vi.fn();
+	const api = { agents: { run }, records: () => store, get, post };
 	const ctx = { settings, api, log: (line: string) => log.push(line) } as unknown as ScanContext;
-	return { ctx, api: api as any, run, get, store, log };
+	return { ctx, api: api as any, run, get, post, store, log };
 }
 
 describe('settings', () => {
@@ -137,6 +138,59 @@ describe('addresses', () => {
 });
 
 describe('scan job', () => {
+	it('reconciles responding addresses in stable, site-scoped batches and retains confirmed links', async () => {
+		const { ctx, api, run, get, post, store } = fakeCtx({
+			subnets: ['10.0.0.0/24'],
+			'reconcile-category': 'devices',
+			'reconcile-site': 'DC1'
+		});
+		const hosts = Array.from({ length: 201 }, (_, index) => up(`10.0.0.${index + 1}`));
+		run.mockResolvedValue({
+			job: { id: 'scan' },
+			results: [...hosts, down('10.0.0.250')]
+		});
+		post.mockImplementation(async (_path, { items }) => ({
+			items: items.map((item: { create_name: string }) => ({
+				status: 'unchanged',
+				asset_id: `asset-${item.create_name}`
+			}))
+		}));
+		await scan(ctx);
+		await scan(ctx);
+		expect(post.mock.calls.map(([, { items }]) => items.length)).toEqual([200, 1, 200, 1]);
+		expect(post.mock.calls[0]).toEqual(post.mock.calls[2]);
+		expect(post.mock.calls[0]?.[0]).toBe('assets/reconcile');
+		expect(post.mock.calls[0]?.[1]).toMatchObject({ source: { agent_job_id: 'scan' } });
+		expect(post.mock.calls[0]?.[1].items[0]).toEqual({
+			external_id: '["dc1","4:a000001"]',
+			category: 'devices',
+			identifiers: { network_site: 'dc1', ip_address: '10.0.0.1' },
+			create_name: '10.0.0.1'
+		});
+		expect(store.rows.get('10.0.0.250')?.data.asset_id).toBeNull();
+		get.mockResolvedValue({
+			data: [{ id: 'asset-10.0.0.1', name: 'Existing CMDB name' }],
+			next_cursor: null
+		});
+		expect((await results(api)).rows[0]?.asset).toEqual({
+			id: 'asset-10.0.0.1',
+			name: 'Existing CMDB name'
+		});
+	});
+
+	it('retains the ping data when the reconcile endpoint rejects a batch', async () => {
+		const { ctx, run, post, store, log } = fakeCtx({
+			subnets: ['::1'],
+			'reconcile-category': 'devices',
+			'reconcile-site': 'dc2'
+		});
+		run.mockResolvedValue({ job: { id: 'one' }, results: [up('::1')] });
+		post.mockRejectedValue(new Error('Grant assets:reconcile'));
+		await expect(scan(ctx)).resolves.toMatchObject({ failed: 0, saved: 1 });
+		expect(store.rows.get('::1')?.data).toMatchObject({ online: true, asset_id: null });
+		expect(log).toContain('Asset reconciliation failed: Grant assets:reconcile');
+	});
+
 	it('pings each subnet through an agent job and stores ping_stat records by ip', async () => {
 		const { ctx, run, store, log } = fakeCtx({
 			subnets: ['10.0.0.0/30', '10.9.0.0/24'],

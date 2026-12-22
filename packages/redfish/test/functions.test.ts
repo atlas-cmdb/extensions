@@ -163,6 +163,51 @@ describe('Redfish asset links', () => {
 });
 
 describe('Redfish discovery job', () => {
+	it('reconciles systems at a stable source key and leaves manually selected links alone', async () => {
+		const fake = fakeCtx({ credential: 'bmc', 'reconcile-category': 'hardware' });
+		fake.agents.create.mockResolvedValue(job('initial', 'succeeded'));
+		fake.agents.results.mockResolvedValue(systems);
+		fake.agents.run.mockResolvedValue({ job: job('repeat', 'succeeded'), results: systems });
+		fake.post.mockResolvedValue({
+			items: [{ status: 'unchanged', asset_id: 'asset-auto', name: 'Existing CMDB server' }]
+		});
+
+		await addEndpoint({ endpoint: 'bmc-1' }, fake.ctx);
+		await discover(fake.ctx);
+		expect(fake.post.mock.calls[0]?.[1].items).toEqual(fake.post.mock.calls[1]?.[1].items);
+		expect(fake.post.mock.calls[1]?.[1]).toMatchObject({ source: { agent_job_id: 'repeat' } });
+		expect(fake.post).toHaveBeenCalledWith('assets/reconcile', {
+			source: { agent_job_id: 'initial' },
+			items: [{
+				external_id: expect.any(String),
+				category: 'hardware',
+				identifiers: { serial_number: 'S1' },
+				create_name: 'web-1'
+			}]
+		});
+		const system = fake.store.rows('systems')[0]!;
+		expect(system.data).toMatchObject({ asset_id: 'asset-auto', asset_name: 'Existing CMDB server' });
+		await link({ system_id: system.id, asset_id: 'asset-1' }, fake.ctx);
+		await discover(fake.ctx);
+		expect(fake.store.rows('systems')[0]!.data.asset_id).toBe('asset-1');
+		await unlink({ system_id: system.id }, fake.ctx);
+		await discover(fake.ctx);
+		expect(fake.store.rows('systems')[0]!.data.asset_id).toBeNull();
+		expect(fake.post).toHaveBeenCalledTimes(2);
+	});
+
+	it('keeps discovered systems when asset reconciliation is unavailable', async () => {
+		const fake = fakeCtx({ credential: 'bmc', 'reconcile-category': 'hardware' });
+		fake.agents.create.mockResolvedValue(job('initial', 'succeeded'));
+		fake.agents.results.mockResolvedValue(systems);
+		fake.post.mockRejectedValue(new Error('Grant assets:reconcile'));
+		await expect(addEndpoint({ endpoint: 'bmc-1' }, fake.ctx)).resolves.toMatchObject({ systems: 1 });
+		expect(fake.store.rows('endpoints')[0]!.data.error).toBe(
+			'Asset reconciliation failed: Grant assets:reconcile'
+		);
+		expect(fake.store.rows('systems')[0]!.data.asset_id).toBeNull();
+	});
+
 	it('re-discovers every endpoint and logs what it found', async () => {
 		const fake = fakeCtx();
 		await fake.store.records('endpoints').put('a', { endpoint: 'bmc-1', job_id: 'old', error: null });

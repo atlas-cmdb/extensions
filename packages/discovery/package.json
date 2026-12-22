@@ -1,0 +1,23 @@
+{
+	"name": "@atlas-cmdb/discovery",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"description": "Shared by the discovery extensions: keeps assets and relations in step with a source",
+	"license": "MIT",
+	"scripts": {
+		"test": "vitest run",
+		"check": "tsc --noEmit -p tsconfig.json"
+	},
+	"devDependencies": {
+		"@atlas-cmdb/extension-sdk": "^0.8.0",
+		"@types/node": "^24.0.0",
+		"typescript": "^5.9.0",
+		"vitest": "^4.0.0"
+	},
+	"exports": {
+		".": "./src/index.ts",
+		"./fake": "./src/fake.ts",
+		"./ui/*": "./ui/*"
+	}
+}

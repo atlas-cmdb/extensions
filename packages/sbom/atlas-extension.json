@@ -1,0 +1,49 @@
+{
+	"id": "sbom",
+	"name": "Software components",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Imports CycloneDX SBOMs onto applications, and answers which applications use a library, in which version.",
+	"icon": "box-seam",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/sbom",
+	"atlasApi": "^1.6",
+	"scopes": ["asset:read"],
+	"storage": { "collections": { "components": { "indexes": ["owner"] }, "sboms": {} } },
+	"functions": [
+		{ "name": "search" },
+		{ "name": "asset" },
+		{ "name": "save", "permission": "content:edit" },
+		{ "name": "remove", "permission": "content:edit" },
+		{ "name": "find-component" },
+		{ "name": "receive" }
+	],
+	"inbound": [{ "name": "upload", "function": "receive", "methods": ["POST"] }],
+	"contributes": {
+		"navigation": [{ "id": "components", "label": "Components", "icon": "box-seam", "page": "components", "order": 45 }],
+		"pages": [
+			{
+				"path": "components",
+				"title": "Software components",
+				"description": "Which applications use a library, and in which version",
+				"element": "sbom-components-page",
+				"load": "search"
+			}
+		],
+		"assetTabs": [{ "id": "components", "label": "Components", "icon": "box-seam", "element": "sbom-asset-tab" }],
+		"mcpTools": [
+			{
+				"name": "find_software_component",
+				"description": "Which applications use a software library, according to their imported SBOMs. Matches part of the name; a version also matches everything below it, so 2.17 finds 2.17.1.",
+				"function": "find-component",
+				"input": {
+					"type": "object",
+					"properties": {
+						"name": { "type": "string", "description": "Part of the library's name, such as log4j-core" },
+						"version": { "type": "string", "description": "Optional version, such as 2.17.1 or 2.17" }
+					},
+					"required": ["name"]
+				}
+			}
+		]
+	}
+}

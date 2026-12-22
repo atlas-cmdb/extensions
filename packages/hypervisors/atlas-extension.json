@@ -1,0 +1,72 @@
+{
+	"id": "hypervisors",
+	"name": "Hypervisors",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Registers clusters, hosts and virtual machines from Proxmox VE and VMware vSphere through an Atlas agent, and keeps up with where each machine runs.",
+	"icon": "hdd-stack",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/hypervisors",
+	"atlasApi": "^1.6",
+	"scopes": ["agent:http.request", "agent:credentials", "category:read", "asset:read", "asset:write", "assets:reconcile", "relation:read", "relation:write"],
+	"settings": [
+		{
+			"name": "proxmox",
+			"label": "Proxmox addresses",
+			"type": "list",
+			"description": "Such as https://pve1.example.net:8006, one per cluster. Add the name of a credential after an address when it needs its own."
+		},
+		{
+			"name": "proxmox-credential",
+			"label": "Proxmox credential",
+			"type": "credential",
+			"description": "A header credential: name Authorization, value PVEAPIToken=user@realm!token=secret. The role PVEAuditor is enough."
+		},
+		{
+			"name": "vsphere",
+			"label": "vCenter addresses",
+			"type": "list",
+			"description": "Such as https://vcenter.example.net (version 7.0 U2 or later). Add the name of a credential after an address when it needs its own."
+		},
+		{
+			"name": "vsphere-credential",
+			"label": "vCenter credential",
+			"type": "credential",
+			"description": "A basic credential of a vCenter user with the Read-only role"
+		},
+		{
+			"name": "vm-category",
+			"label": "Category for virtual machines",
+			"type": "category",
+			"required": true
+		},
+		{
+			"name": "host-category",
+			"label": "Category for hosts",
+			"type": "category",
+			"description": "Optional. Without it machines have no host to run on."
+		},
+		{
+			"name": "cluster-category",
+			"label": "Category for clusters",
+			"type": "category",
+			"description": "Optional"
+		},
+		{
+			"name": "agent-tags",
+			"label": "Agent tags",
+			"type": "list",
+			"description": "Use an agent with these tags. Empty: any agent of this organisation."
+		}
+	],
+	"storage": { "collections": { "seen": { "indexes": ["source"] }, "links": { "indexes": ["source"] } } },
+	"jobs": [{ "name": "discover", "title": "Read the hypervisors", "schedule": "@hourly", "timeoutSeconds": 3000 }],
+	"fields": [
+		{ "name": "platform", "label": "Platform", "type": "text" },
+		{ "name": "cpus", "label": "vCPUs", "type": "number" },
+		{ "name": "memory", "label": "Memory", "type": "number", "unit": "GB" },
+		{ "name": "power", "label": "Power", "type": "text" }
+	],
+	"contributes": {
+		"categoryToggle": { "label": "Virtual machine details", "description": "Shows the platform, processors, memory and power state read from the hypervisor." }
+	}
+}
