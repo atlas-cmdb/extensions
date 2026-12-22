@@ -45,7 +45,7 @@
 			<p>
 				<strong>{summary.count}</strong>
 				{summary.count === 1 ? 'subnet' : 'subnets'} in
-				<strong>{summary.category.path.join(' / ') || summary.category.name}</strong>
+				<strong>{summary.category.name}</strong>
 			</p>
 			<Button size="sm" onclick={() => atlas?.navigate('x/ip-address/subnets')}>
 				Open subnets<Icon icon="arrow-right" margin="left" />

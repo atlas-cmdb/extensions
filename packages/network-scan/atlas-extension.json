@@ -38,7 +38,7 @@
 			"name": "reconcile-category",
 			"label": "Destination category",
 			"type": "category",
-			"description": "Optional. Match or create an asset for each responding address in this category."
+			"description": "Optional. Match or create an asset for each responding address in this category. It needs the text fields network_site and ip_address, together in one identification rule."
 		},
 		{
 			"name": "reconcile-site",

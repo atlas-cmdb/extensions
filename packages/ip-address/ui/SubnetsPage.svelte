@@ -72,7 +72,7 @@
 			<span class="atlas-muted atlas-small">
 				{current.subnets.length}
 				{current.subnets.length === 1 ? 'subnet' : 'subnets'} in
-				<strong>{current.category.path.join(' / ') || current.category.name}</strong>
+				<strong>{current.category.name}</strong>
 			</span>
 		{/if}
 		<DataGrid

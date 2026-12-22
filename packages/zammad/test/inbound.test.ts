@@ -49,7 +49,7 @@ describe('inbound API', () => {
 	it('asset-types lists the categories', async () => {
 		expect(await inbound(request('asset-types'), ctx())).toEqual({
 			status: 200,
-			body: { types: [{ id: CATEGORY, title: 'Office / Printers' }] }
+			body: { types: [{ id: expect.any(String), title: 'Office' }, { id: CATEGORY, title: 'Office / Printers' }] }
 		});
 	});
 
@@ -105,7 +105,7 @@ describe('inbound API', () => {
 	});
 
 	it('keeps attributes to labelled plain values, never secrets', () => {
-		const shaped = contractAsset(assets[ASSET_A] as never, categories[0], { atlasUrl: '', organizationId: ORG });
+		const shaped = contractAsset(assets[ASSET_A] as never, categories.find(({ id }) => id === CATEGORY), { atlasUrl: '', organizationId: ORG });
 		expect(shaped.attributes.map((a) => a.label)).toEqual(['IP address', 'Ports']);
 		expect(JSON.stringify(shaped)).not.toContain('hunter2');
 	});

@@ -127,7 +127,14 @@ function agentError(error: unknown): ZammadError {
 	if (status === 504)
 		return new ZammadError({ code: 'timeout', message: 'The Atlas agent did not answer in time.', status: 504 });
 	if (status === 403)
-		return new ZammadError({ code: 'permission', message: `Atlas agent jobs are not allowed: ${detail}`, status: 403 });
+		return new ZammadError({
+			code: 'permission',
+			// Atlas gives Viewers no agent scopes
+			message: /scope/i.test(detail)
+				? 'Atlas reaches Zammad through an agent here, and Viewers cannot use agents. Ask a manager for the Editor role.'
+				: `Atlas agent jobs are not allowed: ${detail}`,
+			status: 403
+		});
 	return new ZammadError({
 		code: 'upstream',
 		message: `No Atlas agent could reach Zammad: ${detail}`,
