@@ -51,7 +51,7 @@
 			"name": "agent-tags",
 			"label": "Agent tags",
 			"type": "list",
-			"description": "Agent connection: only agents with all of these tags connect to Zammad"
+			"description": "Agent connection: only agents with all of these tags connect to Zammad."
 		},
 		{
 			"name": "webhook-secret",

@@ -176,12 +176,12 @@
 	];
 	const systemColumns: DataGridColumn<RedfishSystem>[] = [
 		{ id: 'name', header: 'Name', value: (system) => system.name ?? system.system_path, sortable: true, list: 'title' },
-		{ id: 'model', header: 'Model', value: (system) => [system.manufacturer, system.model].filter(Boolean).join(' '), sortable: true, list: 'meta' },
+		{ id: 'model', header: 'Model', value: (system) => [system.manufacturer, system.model].filter(Boolean).join(' '), sortable: true, grow: 2, list: 'meta' },
 		{ id: 'serial', header: 'Serial', sortable: true, hideBelow: 1000, minWidth: 110 },
 		{ id: 'endpoint', header: 'Endpoint', sortable: true, muted: true, hideBelow: 850 },
 		{ id: 'health', header: 'Health', cell: health, sortable: true, width: 115, list: 'status' },
 		{ id: 'power_state', header: 'Power', sortable: true, width: 90, hideBelow: 650 },
-		{ id: 'asset', header: 'Asset', value: (system) => system.asset_name, cell: assetLink, sortable: true, minWidth: 220, grow: 2, list: 'end' }
+		{ id: 'asset', header: 'Asset', value: (system) => system.asset_name, cell: assetLink, sortable: true, minWidth: 180, list: 'end' }
 	];
 </script>
 

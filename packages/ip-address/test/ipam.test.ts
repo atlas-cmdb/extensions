@@ -4,8 +4,8 @@ import { listSubnets, subnetCategory, summary } from '../server/ipam.js';
 import { previewFields } from '../ui/types.js';
 
 const categories = [
-	{ id: 'c1', name: 'Subnets', path: ['Network', 'Subnets'] },
-	{ id: 'c2', name: 'Old', path: ['Old'], state: 'deleted' }
+	{ id: 'c1', name: 'Subnets' },
+	{ id: 'c2', name: 'Old', state: 'deleted' }
 ];
 
 function fakeApi(assets: { id: string; name: string; data?: Record<string, unknown> }[] = []) {

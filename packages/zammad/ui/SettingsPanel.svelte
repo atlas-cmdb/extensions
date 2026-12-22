@@ -22,7 +22,7 @@
 			return { id: owner, name: userName(user), email: user?.email };
 		})
 	);
-	const unmapped = $derived((data?.owners ?? []).filter((owner) => !(owner in (data?.mappings ?? {}))));
+	const unmapped = $derived((data?.owners ?? []).filter((owner) => owner !== '-' && !(owner in (data?.mappings ?? {}))));
 	const inboundUrl = $derived(
 		atlas ? `${location.origin}/api/v1/organizations/${atlas.org.id}/extensions/zammad/inbound` : ''
 	);
@@ -187,7 +187,7 @@
 			</dd>
 			<dt>Atlas token</dt>
 			<dd>
-				Create an inbound token on this extension's <strong>Configure</strong> page and paste it. It is shown once.
+				Create a token under <strong>Inbound API</strong> above and paste it. It is shown once.
 			</dd>
 			<dt>Webhook secret</dt>
 			<dd>

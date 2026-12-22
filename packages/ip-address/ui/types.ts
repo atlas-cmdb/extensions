@@ -1,5 +1,5 @@
 /** Shared by the server part and the UI elements. */
-export type SubnetCategory = { id: string; name: string; path: string[] };
+export type SubnetCategory = { id: string; name: string };
 
 export type IpamSubnet = {
 	id: string;

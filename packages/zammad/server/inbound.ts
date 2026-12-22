@@ -34,7 +34,7 @@ export type ContractAsset = {
 };
 
 type Field = { name?: string; label?: string; type?: string };
-type Category = { id: string; name: string; path?: string[]; fields?: Field[]; state?: string };
+type Category = { id: string; name: string; /** ids of the category's ancestors and itself */ path?: string[]; title?: string; fields?: Field[]; state?: string };
 type Asset = {
 	id: string;
 	name: string;
@@ -56,8 +56,6 @@ const error = (status: number, message: string) => inboundJson(status, { error: 
 
 class BadRequest extends Error {}
 
-const categoryTitle = (category: Category) => category.path?.join(' / ') || category.name;
-
 // categories change rarely and every asset answer needs them: keep them a minute
 const CATEGORY_MS = 60_000;
 const categoryCache = new Map<string, { at: number; value: Map<string, Category> }>();
@@ -77,6 +75,10 @@ async function categories(ctx: InboundCtx): Promise<Map<string, Category>> {
 		cursor = result.next_cursor;
 		if (!cursor) break;
 	}
+	// "Office / Printers": names repeat across the tree
+	for (const category of value.values())
+		category.title =
+			(category.path ?? []).flatMap((id) => value.get(id)?.name ?? []).join(' / ') || category.name;
 	categoryCache.set(ctx.organization.id, { at: Date.now(), value });
 	return value;
 }
@@ -99,7 +101,7 @@ export function contractAsset(
 	return {
 		id: asset.id,
 		title: asset.name,
-		type: { id: asset.category_id, title: category ? categoryTitle(category) : '' },
+		type: { id: asset.category_id, title: category?.title ?? category?.name ?? '' },
 		status: asset.state ? asset.state.toLowerCase() : null,
 		url: `${base.atlasUrl}/dashboard/${encodeURIComponent(base.organizationId)}/assets/${encodeURIComponent(asset.id)}`,
 		attributes
@@ -213,7 +215,7 @@ export async function inbound(request: InboundRequest, ctx: InboundCtx): Promise
 		if (request.endpoint === 'asset-types' && path === '')
 			return inboundJson(200, {
 				types: [...(await categories(ctx)).values()]
-					.map((category) => ({ id: category.id, title: categoryTitle(category) }))
+					.map((category) => ({ id: category.id, title: category.title ?? category.name }))
 					.sort((a, b) => a.title.localeCompare(b.title))
 			});
 		if (request.endpoint === 'assets' && path === '')

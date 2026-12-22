@@ -15,11 +15,14 @@ export const json = (body: unknown, status = 200, headers?: Record<string, strin
 
 type Route = (url: URL, init: RequestInit) => Response | Promise<Response>;
 
+const PARENT = '3a1c2d3e-4a5b-4c6d-8e7f-901234567890';
+
 export const categories = [
+	{ id: PARENT, name: 'Office', path: [PARENT] },
 	{
 		id: CATEGORY,
 		name: 'Printers',
-		path: ['Office', 'Printers'],
+		path: [PARENT, CATEGORY],
 		fields: [
 			{ name: 'ip', label: 'IP address', type: 'text' },
 			{ name: 'secret', label: 'Admin password', type: 'password' },

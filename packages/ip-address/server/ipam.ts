@@ -18,8 +18,7 @@ type Api = Pick<AtlasClient, 'get'>;
 
 const brief = (category: Category): SubnetCategory => ({
 	id: category.id,
-	name: category.name,
-	path: category.path ?? []
+	name: category.name
 });
 
 /**
