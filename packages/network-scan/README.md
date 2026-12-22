@@ -37,6 +37,6 @@ It replaces the Network Scan add-on that used to be built into Atlas.
 
 ```sh
 npm run build:server
-docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/atlas-cmdb/network-scan:1.2.0 --push .
+docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/atlas-cmdb/network-scan:1.2.1 --push .
 npm run build -- --image ghcr.io/atlas-cmdb/network-scan@sha256:<digest> --key ../../../keys/datalab.key
 ```

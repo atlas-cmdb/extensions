@@ -1,6 +1,6 @@
 {
 	"name": "@atlas-cmdb/ext-ip-address",
-	"version": "1.1.0",
+	"version": "1.1.1",
 	"private": true,
 	"type": "module",
 	"description": "IP Address Management for Atlas CMDB",
