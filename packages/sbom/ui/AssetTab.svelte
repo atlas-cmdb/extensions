@@ -2,23 +2,18 @@
 
 <script lang="ts">
 	import { count, type AssetTabContext, type AtlasContext } from '@atlas-cmdb/ui';
+	import { DataGrid, SearchBox } from '@atlas-cmdb/ui/components';
 	import { readSbom } from '../server/cyclonedx.js';
 	import type { AssetView } from '../server/sbom.js';
 
 	let { atlas, context }: { atlas?: AtlasContext; context?: AssetTabContext } = $props();
 
-	const SHOWN = 200;
 	let view = $state<AssetView | null>(null);
 	let failure = $state('');
 	let busy = $state(false);
 	let search = $state('');
 	let picker = $state<HTMLInputElement>();
 	const id = $derived(context?.asset.id);
-	const shown = $derived(
-		(view?.entries ?? []).filter(({ name, version }) =>
-			`${name} ${version}`.toLowerCase().includes(search.trim().toLowerCase())
-		)
-	);
 	const reasonOf = (reason: unknown, fallback: string) =>
 		reason instanceof Error && reason.message ? reason.message : fallback;
 
@@ -97,22 +92,18 @@
 			{/if}
 		</div>
 		{#if view.entries.length}
-			<input type="search" aria-label="Search components" placeholder="Search {view.entries.length} components" bind:value={search} />
-			<div class="atlas-card table-card">
-				<table>
-					<thead><tr><th>Component</th><th>Version</th><th>Kind</th></tr></thead>
-					<tbody>
-						{#each shown.slice(0, SHOWN) as entry (`${entry.kind}|${entry.name}|${entry.version}`)}
-							<tr><td>{entry.name}</td><td>{entry.version || '–'}</td><td>{entry.kind ?? '–'}</td></tr>
-						{:else}
-							<tr><td colspan="3" class="atlas-muted">Nothing matches.</td></tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-			{#if shown.length > SHOWN}
-				<p class="atlas-muted atlas-small">The first {SHOWN} of {shown.length} are listed. Search to find the others.</p>
-			{/if}
+			<SearchBox size="lg" aria-label="Search components" placeholder="Search {view.entries.length} components" bind:value={search} />
+			<DataGrid
+				label="Components"
+				rows={view.entries}
+				rowKey={(entry) => `${entry.kind}|${entry.name}|${entry.version}`}
+				{search}
+				columns={[
+					{ id: 'name', header: 'Component', sortable: true, grow: 3, wrap: true, list: 'title' },
+					{ id: 'version', header: 'Version', sortable: true, list: 'meta' },
+					{ id: 'kind', header: 'Kind', sortable: true, list: 'end' }
+				]}
+			/>
 		{/if}
 	{/if}
 </div>
@@ -126,13 +117,6 @@
 	}
 	.space {
 		flex: 1;
-	}
-	.table-card {
-		padding: 0;
-		overflow-x: auto;
-	}
-	td {
-		overflow-wrap: anywhere;
 	}
 	p {
 		margin: 0;

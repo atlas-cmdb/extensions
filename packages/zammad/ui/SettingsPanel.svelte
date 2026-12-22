@@ -2,6 +2,7 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
+	import { DataGrid } from '@atlas-cmdb/ui/components';
 	import { failureMessage, userName, type HealthResult, type UserMappingData } from './types.js';
 
 	/** Below the settings form: connection check, owner mappings and the Zammad-side setup. */
@@ -15,7 +16,12 @@
 	let atlasUserId = $state('');
 	let saving = $state(false);
 	const canManage = $derived(!!atlas?.user.permissions.includes('organization:manage'));
-	const mappings = $derived(Object.entries(data?.mappings ?? {}));
+	const mappings = $derived(
+		Object.entries(data?.mappings ?? {}).map(([owner, userId]) => {
+			const user = data?.members.find((member) => member.id === userId);
+			return { id: owner, name: userName(user), email: user?.email };
+		})
+	);
 	const unmapped = $derived((data?.owners ?? []).filter((owner) => !(owner in (data?.mappings ?? {}))));
 	const inboundUrl = $derived(
 		atlas ? `${location.origin}/api/v1/organizations/${atlas.org.id}/extensions/zammad/inbound` : ''
@@ -62,6 +68,10 @@
 		}
 	}
 </script>
+
+{#snippet removeButton(mapping: { id: string })}
+	<button type="button" data-size="sm" onclick={() => remove(mapping.id)}>Remove</button>
+{/snippet}
 
 <div class="atlas-stack">
 	<section class="atlas-card">
@@ -123,19 +133,17 @@
 					</div>
 				{/if}
 				{#if mappings.length}
-					<table>
-						<thead><tr><th>Zammad owner</th><th>Atlas user</th><th></th></tr></thead>
-						<tbody>
-							{#each mappings as [owner, userId] (owner)}
-								{@const user = data.members.find((member) => member.id === userId)}
-								<tr>
-									<td class="wrap">{owner}</td>
-									<td><strong>{userName(user)}</strong> <span class="atlas-muted atlas-small">{user?.email ?? ''}</span></td>
-									<td class="end"><button type="button" data-size="sm" onclick={() => remove(owner)}>Remove</button></td>
-								</tr>
-							{/each}
-						</tbody>
-					</table>
+					<DataGrid
+						plain
+						label="User mappings"
+						rows={mappings}
+						columns={[
+							{ id: 'id', header: 'Zammad owner', sortable: true, wrap: true },
+							{ id: 'name', header: 'Atlas user', sortable: true },
+							{ id: 'email', header: 'Email', muted: true, hideBelow: 640 },
+							{ id: 'remove', header: '', cell: removeButton, width: 100, align: 'end' }
+						]}
+					/>
 				{/if}
 			{/if}
 		</section>
@@ -195,11 +203,5 @@
 	}
 	code {
 		overflow-wrap: anywhere;
-	}
-	.wrap {
-		overflow-wrap: anywhere;
-	}
-	.end {
-		text-align: right;
 	}
 </style>

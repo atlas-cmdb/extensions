@@ -2,7 +2,8 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
-	import { failureMessage, formatTime, type ScanResults } from './types.js';
+	import { CheckboxInput, DataGrid, SearchBox, StatusBadge, type DataGridColumn } from '@atlas-cmdb/ui/components';
+	import { failureMessage, formatTime, type PingRow, type ScanResults } from './types.js';
 
 	/**
 	 * Scan results at `/x/network-scan/scan`. `data` is the result of the page's `load`
@@ -15,6 +16,7 @@
 	let loading = $state(false);
 	let failure = $state('');
 	let onlineOnly = $state(false);
+	let search = $state('');
 	const current = $derived(fresh ?? data ?? null);
 	const rows = $derived((current?.rows ?? []).filter((row) => !onlineOnly || row.online));
 
@@ -31,9 +33,35 @@
 		}
 	}
 
-	const latency = (value: number | null) =>
-		value === null ? '' : `${value < 10 ? value.toFixed(2) : Math.round(value)} ms`;
+	const columns: DataGridColumn<PingRow>[] = [
+		{ id: 'ip', header: 'IP address', cell: address, sortable: true, minWidth: 140, list: 'title' },
+		{ id: 'online', header: 'Status', value: (row) => (row.online ? 'Online' : 'Offline'), cell: status, sortable: true, minWidth: 110, list: 'status' },
+		{ id: 'latency_ms', header: 'Latency', cell: latency, sortable: true, width: 110, align: 'end', list: 'meta' },
+		{ id: 'last_seen', header: 'Last seen', value: (row) => row.last_seen && new Date(row.last_seen), cell: seen, sortable: true, sortFirst: 'desc', minWidth: 170, muted: true, hideBelow: 760, list: 'end' },
+		{ id: 'asset', header: 'Asset', value: (row) => row.asset?.name, cell: asset, sortable: true, minWidth: 140, list: 'meta' }
+	];
 </script>
+
+{#snippet address(row: PingRow)}<code>{row.ip}</code>{/snippet}
+
+{#snippet status(row: PingRow)}
+	<StatusBadge label={row.online ? 'Online' : 'Offline'} variant={row.online ? 'success' : 'default'} dot />
+	{#if row.error}<span class="atlas-muted atlas-small" title={row.error}>{row.error}</span>{/if}
+{/snippet}
+
+{#snippet latency({ latency_ms: value }: PingRow)}
+	{value === null ? '' : `${value < 10 ? value.toFixed(2) : Math.round(value)} ms`}
+{/snippet}
+
+{#snippet seen(row: PingRow)}
+	<span title={`Scanned ${formatTime(row.scanned_at)}`}>{row.last_seen ? formatTime(row.last_seen) : 'never'}</span>
+{/snippet}
+
+{#snippet asset(row: PingRow)}
+	{#if row.asset}
+		<button type="button" data-variant="link" onclick={() => atlas?.openAsset(row.asset!.id)}>{row.asset.name}</button>
+	{/if}
+{/snippet}
 
 <div class="atlas-stack">
 	<div class="atlas-row">
@@ -46,86 +74,38 @@
 			{/if}
 		</div>
 		<div class="atlas-row actions">
-			<label class="atlas-small">
-				<input type="checkbox" bind:checked={onlineOnly} /> Online only
-			</label>
+			<CheckboxInput variant="checkbox" bind:value={onlineOnly}>Online only</CheckboxInput>
 			<button type="button" data-size="sm" onclick={refresh} disabled={loading || !atlas}>
 				{loading ? 'Refreshing…' : 'Refresh'}
 			</button>
 		</div>
 	</div>
 
-	{#if failure}
-		<p class="atlas-error" role="alert">{failure}</p>
-	{/if}
-
-	{#if !current}
-		<p class="atlas-muted">Loading…</p>
-	{:else if current.total === 0}
+	{#if current?.total === 0}
 		<div class="atlas-card atlas-muted">
 			No scan results yet. Configure the subnets in the Network Scan settings of this organization
 			and run the <strong>Scan subnets</strong> job, or wait for its schedule.
 		</div>
 	{:else}
-		{#if current.truncated}
+		{#if current?.truncated}
 			<p class="atlas-muted atlas-small">Showing the first {current.total} addresses.</p>
 		{/if}
-		<div class="atlas-card table-card">
-			<table>
-				<thead>
-					<tr>
-						<th>IP address</th>
-						<th>Status</th>
-						<th>Latency</th>
-						<th>Last seen</th>
-						<th>Asset</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each rows as row (row.ip)}
-						<tr>
-							<td><code>{row.ip}</code></td>
-							<td>
-								<span class="atlas-badge" class:online={row.online}>
-									{row.online ? 'Online' : 'Offline'}
-								</span>
-								{#if row.error}<span class="atlas-muted atlas-small">{row.error}</span>{/if}
-							</td>
-							<td>{latency(row.latency_ms)}</td>
-							<td class="atlas-muted" title={`Scanned ${formatTime(row.scanned_at)}`}>
-								{row.last_seen ? formatTime(row.last_seen) : 'never'}
-							</td>
-							<td>
-								{#if row.asset}
-									<button
-										type="button"
-										data-variant="link"
-										onclick={() => atlas?.openAsset(row.asset!.id)}
-									>
-										{row.asset.name}
-									</button>
-								{/if}
-							</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		<SearchBox size="lg" bind:value={search} placeholder="Search by address or asset…" aria-label="Search addresses" />
+		<DataGrid
+			label="Scanned addresses"
+			{columns}
+			rows={current && rows}
+			rowKey={(row) => row.ip}
+			{loading}
+			error={failure}
+			{search}
+			empty="No address is online"
+		/>
 	{/if}
 </div>
 
 <style>
 	.actions {
 		gap: var(--atlas-space-md);
-	}
-
-	.table-card {
-		padding: 0;
-		overflow-x: auto;
-	}
-
-	.online {
-		background: var(--color-success);
-		color: var(--color-success-contrast);
 	}
 </style>

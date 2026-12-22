@@ -1,6 +1,6 @@
 {
 	"name": "@atlas-cmdb/ext-ip-address",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"private": true,
 	"type": "module",
 	"description": "IP Address Management for Atlas CMDB",
@@ -14,7 +14,7 @@
 	},
 	"devDependencies": {
 		"@atlas-cmdb/extension-sdk": "^0.5.1",
-		"@atlas-cmdb/ui": "^0.2.0",
+		"@atlas-cmdb/ui": "^0.5.0",
 		"@sveltejs/vite-plugin-svelte": "^7.3.1",
 		"@types/node": "^24.0.0",
 		"esbuild": "^0.27.0",

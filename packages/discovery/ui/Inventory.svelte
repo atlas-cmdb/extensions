@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
+	import { DataGrid } from '@atlas-cmdb/ui/components';
 	import type { Found, Product } from '../src/inventory.js';
 
 	/** Searches products by name and version, and shows which assets have them. */
@@ -27,7 +28,6 @@
 	let version = $state('');
 	let failure = $state('');
 	let busy = $state(false);
-	let open = $state<string[]>([]);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let asked = 0;
 	const current = $derived(fresh ?? data ?? null);
@@ -49,12 +49,34 @@
 			}
 		}, 300);
 	}
-	const toggle = (key: string) => (open = open.includes(key) ? open.filter((item) => item !== key) : [...open, key]);
+	const versionsOf = (item: Product) => {
+		const names = item.versions.slice(0, 3).map((entry) => entry.version || 'unknown').join(', ');
+		return item.versions.length > 3 ? `${names} and ${item.versions.length - 3} more` : names;
+	};
 </script>
 
-{#if !current}
-	<p class="atlas-muted">Loading…</p>
-{:else if !current.owners}
+{#snippet name(item: Product)}
+	{item.name}
+	{#if item.kind}<span class="atlas-muted atlas-small">{item.kind}</span>{/if}
+{/snippet}
+
+{#snippet details(item: Product)}
+	{#each item.versions as entry (entry.version)}
+		<div class="version">
+			<strong>{entry.version || 'Unknown version'}</strong>
+			<span class="assets">
+				{#each entry.assets as asset (asset.id)}
+					<button type="button" data-variant="link" onclick={() => atlas?.openAsset(asset.id)}>{asset.name}</button>
+				{/each}
+				{#if entry.count > entry.assets.length}
+					<span class="atlas-muted">and {entry.count - entry.assets.length} more</span>
+				{/if}
+			</span>
+		</div>
+	{/each}
+{/snippet}
+
+{#if current && !current.owners}
 	<div class="atlas-card atlas-muted">{empty}</div>
 {:else}
 	<div class="atlas-stack">
@@ -62,58 +84,26 @@
 			<label>Name <input type="search" placeholder="Part of the name" bind:value={text} oninput={search} /></label>
 			<label>Version <input type="search" class="short" placeholder="Any" bind:value={version} oninput={search} /></label>
 			<span class="atlas-muted atlas-small" role="status">
-				{busy
+				{busy || !current
 					? 'Searching…'
 					: `${current.total} ${current.total === 1 ? product : products} found, ${current.owners} ${owners} searched`}
 			</span>
 		</div>
-		{#if failure}<p class="atlas-error" role="alert">{failure}</p>{/if}
-		<div class="atlas-card table-card">
-			{#if current.products.length}
-				<table>
-					<thead><tr><th>Name</th><th>Versions</th><th class="number">Used by</th></tr></thead>
-					<tbody>
-						{#each current.products as item (keyOf(item))}
-							{@const key = keyOf(item)}
-							<tr>
-								<td>
-									<button type="button" data-variant="link" aria-expanded={open.includes(key)} onclick={() => toggle(key)}>{item.name}</button>
-									{#if item.kind}<span class="atlas-muted atlas-small">{item.kind}</span>{/if}
-								</td>
-								<td>
-									{item.versions.slice(0, 3).map((entry) => entry.version || 'unknown').join(', ')}{item.versions.length > 3
-										? ` and ${item.versions.length - 3} more`
-										: ''}
-								</td>
-								<td class="number">{item.count}</td>
-							</tr>
-							{#if open.includes(key)}
-								<tr class="details">
-									<td colspan="3">
-										{#each item.versions as entry (entry.version)}
-											<div class="version">
-												<strong>{entry.version || 'Unknown version'}</strong>
-												<span class="assets">
-													{#each entry.assets as asset (asset.id)}
-														<button type="button" data-variant="link" onclick={() => atlas?.openAsset(asset.id)}>{asset.name}</button>
-													{/each}
-													{#if entry.count > entry.assets.length}
-														<span class="atlas-muted">and {entry.count - entry.assets.length} more</span>
-													{/if}
-												</span>
-											</div>
-										{/each}
-									</td>
-								</tr>
-							{/if}
-						{/each}
-					</tbody>
-				</table>
-			{:else}
-				<p class="empty atlas-muted">Nothing matches.</p>
-			{/if}
-		</div>
-		{#if current.total > current.products.length}
+		<DataGrid
+			label={products}
+			rows={current?.products}
+			rowKey={keyOf}
+			loading={busy}
+			error={failure}
+			empty="Nothing matches"
+			{details}
+			columns={[
+				{ id: 'name', header: 'Name', cell: name, sortable: true, grow: 2, list: 'title' },
+				{ id: 'versions', header: 'Versions', value: versionsOf, grow: 2, list: 'meta' },
+				{ id: 'count', header: 'Used by', sortable: true, sortFirst: 'desc', width: 110, align: 'end', list: 'end' }
+			]}
+		/>
+		{#if current && current.total > current.products.length}
 			<p class="atlas-muted atlas-small">The {current.products.length} most used are listed. Search to find the others.</p>
 		{/if}
 	</div>
@@ -133,18 +123,8 @@
 	.tools input.short {
 		width: 9rem;
 	}
-	.table-card {
-		padding: 0;
-		overflow-x: auto;
-	}
-	.empty {
-		padding: var(--atlas-space-md);
-	}
 	p {
 		margin: 0;
-	}
-	.number {
-		text-align: right;
 	}
 	.version {
 		display: grid;

@@ -68,7 +68,9 @@ export type ZammadPaginatedTickets = {
 	page: number;
 	per_page: number;
 	count: number;
+	/** all matching tickets, or those seen so far when Zammad does not count them */
 	total: number;
+	more: boolean;
 };
 
 export type ZammadHealth = { ok: true; message: string };
@@ -120,6 +122,15 @@ export function stateVariant(state: string): 'success' | 'warning' | 'info' | 'd
 
 export const userName = (user?: { given_name: string | null; family_name: string | null; email: string }) =>
 	[user?.given_name, user?.family_name].filter(Boolean).join(' ') || user?.email || 'Unknown user';
+
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** The Atlas user, else Zammad's login; `-` is Zammad's nobody, single sign-on logins can be a UUID. */
+export function ownerName(ticket: Pick<ZammadTicketSummary, 'owner' | 'atlas_owner'>): string {
+	if (ticket.atlas_owner) return userName(ticket.atlas_owner);
+	if (!ticket.owner || ticket.owner === '-') return 'Unassigned';
+	return UUID.test(ticket.owner) ? `User ${ticket.owner.slice(0, 8)}` : ticket.owner;
+}
 
 export function formatDate(value: string | undefined): string {
 	const date = value ? new Date(value) : null;

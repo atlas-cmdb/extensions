@@ -418,7 +418,7 @@ export async function calendarTickets(
 			});
 		}
 		const last = result.items.at(-1);
-		if (result.count < result.per_page || page * result.per_page >= result.total) break;
+		if (!result.more) break;
 		if (last && Date.parse(last.updated_at) < from) break;
 	}
 	return events;

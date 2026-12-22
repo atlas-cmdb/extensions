@@ -84,6 +84,22 @@ describe('Zammad client', () => {
 		expect(String(fetcher.mock.calls[1]![0])).toContain('page=2');
 	});
 
+	it('reads on after a full page when Zammad does not count the results', async () => {
+		const page = (size: number, first: number) =>
+			jsonResponse(Array.from({ length: size }, (_, index) => ({ id: first + index })));
+		const fetcher = vi
+			.fn()
+			.mockResolvedValueOnce(page(25, 1))
+			.mockResolvedValueOnce(page(3, 26))
+			.mockResolvedValueOnce(page(100, 1))
+			.mockResolvedValueOnce(page(3, 101));
+		const client = new ZammadClient('https://support.example.test', 'token', fetcher as typeof fetch);
+
+		expect(await client.tickets('org-1', 1, 25)).toMatchObject({ count: 25, total: 25, more: true });
+		expect(await client.tickets('org-1', 2, 25)).toMatchObject({ count: 3, total: 28, more: false });
+		expect(await client.allTickets('org-1')).toHaveLength(103);
+	});
+
 	it('normalizes ticket details, attachments, and chronological articles', async () => {
 		const fetcher = vi
 			.fn()
