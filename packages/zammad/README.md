@@ -66,6 +66,6 @@ ignored).
 
 ```sh
 npm run build:server
-docker build -t ghcr.io/atlas-cmdb/zammad:1.0.0 .
+docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/atlas-cmdb/zammad:1.2.2 --push .
 npm run build -- --image ghcr.io/atlas-cmdb/zammad@sha256:<digest> --key ../../../keys/datalab.key
 ```

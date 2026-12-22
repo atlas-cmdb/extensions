@@ -12,6 +12,6 @@ the `ip-address` key, keeps organisations' enablement and copies their subnet ca
 
 ```sh
 npm run build:server
-docker build -t ghcr.io/atlas-cmdb/ip-address:1.0.0 .
+docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/atlas-cmdb/ip-address:1.1.2 --push .
 npm run build -- --image ghcr.io/atlas-cmdb/ip-address@sha256:<digest> --key ../../../keys/datalab.key
 ```

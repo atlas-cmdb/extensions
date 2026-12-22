@@ -33,6 +33,6 @@ It replaces the Redfish add-on that used to be built into Atlas.
 
 ```sh
 npm run build:server
-docker build -t ghcr.io/atlas-cmdb/redfish:1.1.1 .
+docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/atlas-cmdb/redfish:1.1.2 --push .
 npm run build -- --image ghcr.io/atlas-cmdb/redfish@sha256:<digest> --key ../../../keys/datalab.key
 ```
