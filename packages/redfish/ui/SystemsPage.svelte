@@ -2,10 +2,12 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
+	import { DataGrid, StatusBadge, type DataGridColumn, type StatusVariant } from '@atlas-cmdb/ui/components';
 	import {
 		failureMessage,
 		type AddResult,
 		type AssetMatch,
+		type RedfishEndpoint,
 		type RedfishSystem,
 		type SystemsView
 	} from './types.js';
@@ -136,7 +138,86 @@
 		act(system.id, () => atlas!.api.call('unlink', { system_id: system.id }), 'Could not unlink');
 
 	const when = (value: string | null) => (value ? new Date(value).toLocaleString() : '');
+
+	const endpointColumns: DataGridColumn<RedfishEndpoint>[] = [
+		{ id: 'endpoint', header: 'Endpoint', sortable: true, minWidth: 160, list: 'title' },
+		{ id: 'systems', header: 'Systems', sortable: true, width: 100, align: 'end' },
+		{ id: 'status', header: 'Status', cell: endpointStatus, grow: 2, minWidth: 180, wrap: true, list: 'meta' },
+		{ id: 'actions', header: '', cell: endpointActions, width: 110, align: 'end', list: 'status' }
+	];
+	const systemColumns: DataGridColumn<RedfishSystem>[] = [
+		{ id: 'name', header: 'Name', value: (system) => system.name ?? system.system_path, sortable: true, list: 'title' },
+		{ id: 'model', header: 'Model', value: (system) => [system.manufacturer, system.model].filter(Boolean).join(' '), sortable: true, list: 'meta' },
+		{ id: 'serial', header: 'Serial', sortable: true, hideBelow: 1000, minWidth: 110 },
+		{ id: 'endpoint', header: 'Endpoint', sortable: true, muted: true, hideBelow: 850 },
+		{ id: 'health', header: 'Health', cell: health, sortable: true, width: 105, list: 'status' },
+		{ id: 'power_state', header: 'Power', sortable: true, width: 90, hideBelow: 650 },
+		{ id: 'asset', header: 'Asset', value: (system) => system.asset_name, cell: assetLink, sortable: true, minWidth: 220, grow: 2, list: 'end' }
+	];
+	const HEALTH: Record<string, StatusVariant> = { ok: 'success', warning: 'warning', critical: 'danger' };
 </script>
+
+{#snippet endpointStatus(entry: RedfishEndpoint)}
+	{#if entry.job_id}
+		<StatusBadge label="Discovering…" variant="info" />
+	{:else if entry.error}
+		<span class="atlas-error atlas-small">{entry.error}</span>
+	{:else}
+		<span class="atlas-muted atlas-small">Synced {when(entry.synced_at)}</span>
+	{/if}
+{/snippet}
+
+{#snippet endpointActions(entry: RedfishEndpoint)}
+	{#if canManage}
+		<button type="button" data-size="sm" data-variant="danger" disabled={busy === entry.endpoint} onclick={() => remove(entry.endpoint)}>
+			Remove
+		</button>
+	{/if}
+{/snippet}
+
+{#snippet health(system: RedfishSystem)}
+	{#if system.health}<StatusBadge label={system.health} variant={HEALTH[system.health.toLowerCase()]} />{/if}
+{/snippet}
+
+{#snippet assetLink(system: RedfishSystem)}
+	{#if system.asset_id}
+		<div class="links">
+			<button type="button" data-variant="link" onclick={() => atlas?.openAsset(system.asset_id!)}>
+				{system.asset_name ?? system.asset_id}
+			</button>
+			{#if canEdit}
+				<button
+					type="button"
+					data-size="sm"
+					disabled={busy === system.id}
+					onclick={() => unlink(system)}>Unlink</button
+				>
+			{/if}
+		</div>
+	{:else if linking === system.id}
+		<div class="atlas-stack search">
+			<input
+				placeholder="Search assets"
+				aria-label="Search assets"
+				bind:value={query}
+				oninput={search}
+			/>
+			{#each matches as asset (asset.id)}
+				<button
+					type="button"
+					data-variant="link"
+					disabled={busy === system.id}
+					onclick={() => link(system, asset)}
+				>
+					{asset.name}
+				</button>
+			{/each}
+			<button type="button" data-size="sm" onclick={() => (linking = null)}>Cancel</button>
+		</div>
+	{:else if canEdit}
+		<button type="button" data-size="sm" onclick={() => startLink(system)}>Link to asset</button>
+	{/if}
+{/snippet}
 
 <div class="atlas-stack">
 	{#if failure}
@@ -168,109 +249,12 @@
 					</button>
 				</form>
 			{/if}
-			{#if current.endpoints.length === 0}
-				<p class="atlas-muted">No endpoints yet.</p>
-			{:else}
-				<table>
-					<thead>
-						<tr><th>Endpoint</th><th>Systems</th><th>Status</th><th></th></tr>
-					</thead>
-					<tbody>
-						{#each current.endpoints as entry (entry.id)}
-							<tr>
-								<td>{entry.endpoint}</td>
-								<td>{entry.systems}</td>
-								<td>
-									{#if entry.job_id}
-										<span class="atlas-badge">Discovering…</span>
-									{:else if entry.error}
-										<span class="atlas-error atlas-small">{entry.error}</span>
-									{:else}
-										<span class="atlas-muted atlas-small">Synced {when(entry.synced_at)}</span>
-									{/if}
-								</td>
-								<td class="actions">
-									{#if canManage}
-										<button
-											type="button"
-											data-size="sm"
-											data-variant="danger"
-											disabled={busy === entry.endpoint}
-											onclick={() => remove(entry.endpoint)}>Remove</button
-										>
-									{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			{/if}
+			<DataGrid plain label="Endpoints" columns={endpointColumns} rows={current.endpoints} empty="No endpoints yet" />
 		</section>
 
-		<section class="atlas-card atlas-stack table-card">
+		<section class="atlas-card atlas-stack">
 			<h3>Systems</h3>
-			{#if current.systems.length === 0}
-				<p class="atlas-muted">No systems discovered yet.</p>
-			{:else}
-				<table>
-					<thead>
-						<tr>
-							<th>Name</th><th>Model</th><th>Serial</th><th>Endpoint</th><th>Health</th><th>Power</th><th>Asset</th>
-						</tr>
-					</thead>
-					<tbody>
-						{#each current.systems as system (system.id)}
-							<tr>
-								<td>{system.name ?? system.system_path}</td>
-								<td>{[system.manufacturer, system.model].filter(Boolean).join(' ')}</td>
-								<td>{system.serial ?? ''}</td>
-								<td class="atlas-muted">{system.endpoint}</td>
-								<td>{system.health ?? ''}</td>
-								<td>{system.power_state ?? ''}</td>
-								<td>
-									{#if system.asset_id}
-										<div class="links">
-											<button type="button" data-variant="link" onclick={() => atlas?.openAsset(system.asset_id!)}>
-												{system.asset_name ?? system.asset_id}
-											</button>
-											{#if canEdit}
-												<button
-													type="button"
-													data-size="sm"
-													disabled={busy === system.id}
-													onclick={() => unlink(system)}>Unlink</button
-												>
-											{/if}
-										</div>
-									{:else if linking === system.id}
-										<div class="atlas-stack search">
-											<input
-												placeholder="Search assets"
-												aria-label="Search assets"
-												bind:value={query}
-												oninput={search}
-											/>
-											{#each matches as asset (asset.id)}
-												<button
-													type="button"
-													data-variant="link"
-													disabled={busy === system.id}
-													onclick={() => link(system, asset)}
-												>
-													{asset.name}
-												</button>
-											{/each}
-											<button type="button" data-size="sm" onclick={() => (linking = null)}>Cancel</button>
-										</div>
-									{:else if canEdit}
-										<button type="button" data-size="sm" onclick={() => startLink(system)}>Link to asset</button>
-									{/if}
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-				</table>
-			{/if}
+			<DataGrid plain label="Systems" columns={systemColumns} rows={current.systems} empty="No systems discovered yet" />
 		</section>
 	{/if}
 </div>
@@ -283,14 +267,6 @@
 
 	form input {
 		flex: 1;
-	}
-
-	.table-card {
-		overflow-x: auto;
-	}
-
-	.actions {
-		text-align: right;
 	}
 
 	.links {

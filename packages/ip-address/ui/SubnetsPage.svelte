@@ -2,7 +2,8 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
-	import { failureMessage, previewFields, type IpamSubnets } from './types.js';
+	import { DataGrid, SearchBox, type DataGridColumn, type GridValue } from '@atlas-cmdb/ui/components';
+	import { failureMessage, previewFields, type IpamSubnet, type IpamSubnets } from './types.js';
 
 	/**
 	 * Subnet overview at `/x/ip-address/subnets`. `data` is the result of the page's `load`
@@ -13,8 +14,18 @@
 	let fresh = $state<IpamSubnets | null>(null);
 	let loading = $state(false);
 	let failure = $state('');
+	let search = $state('');
 	const current = $derived(fresh ?? data ?? null);
-	const columns = $derived(previewFields(current?.subnets ?? []));
+	const columns = $derived<DataGridColumn<IpamSubnet>[]>([
+		{ id: 'name', header: 'Name', sortable: true, grow: 2, list: 'title' },
+		...previewFields(current?.subnets ?? []).map((field) => ({
+			id: `data.${field}`,
+			header: field,
+			value: (subnet: IpamSubnet) => subnet.data[field] as GridValue,
+			sortable: true
+		})),
+		{ id: 'description', header: 'Description', muted: true, grow: 2, list: 'meta' }
+	]);
 
 	async function refresh() {
 		if (!atlas) return;
@@ -28,13 +39,6 @@
 			loading = false;
 		}
 	}
-
-	const format = (value: unknown) =>
-		value === null || value === undefined
-			? ''
-			: typeof value === 'object'
-				? JSON.stringify(value)
-				: String(value);
 </script>
 
 <div class="atlas-stack">
@@ -51,50 +55,24 @@
 		</button>
 	</div>
 
-	{#if failure}
-		<p class="atlas-error" role="alert">{failure}</p>
-	{/if}
-
-	{#if !current}
-		<p class="atlas-muted">Loading…</p>
-	{:else if !current.category}
+	{#if current && !current.category}
 		<div class="atlas-card atlas-muted">
 			No subnet category is configured. Choose one in the IP Address Management settings of this
 			organization.
 		</div>
-	{:else if current.subnets.length === 0}
-		<div class="atlas-card atlas-muted">The subnet category has no assets yet.</div>
 	{:else}
-		<div class="atlas-card table-card">
-			<table>
-				<thead>
-					<tr>
-						<th>Name</th>
-						{#each columns as column (column)}<th>{column}</th>{/each}
-						<th>Description</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each current.subnets as subnet (subnet.id)}
-						<tr>
-							<td>
-								<button type="button" data-variant="link" onclick={() => atlas?.openAsset(subnet.id)}>
-									{subnet.name}
-								</button>
-							</td>
-							{#each columns as column (column)}<td>{format(subnet.data[column])}</td>{/each}
-							<td class="atlas-muted">{subnet.description ?? ''}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		</div>
+		{#if current?.subnets.length}
+			<SearchBox size="lg" bind:value={search} placeholder="Search subnets…" aria-label="Search subnets" />
+		{/if}
+		<DataGrid
+			label="Subnets"
+			{columns}
+			rows={current?.subnets}
+			{loading}
+			error={failure}
+			{search}
+			empty="The subnet category has no assets yet"
+			onactivate={(subnet) => atlas?.openAsset(subnet.id)}
+		/>
 	{/if}
 </div>
-
-<style>
-	.table-card {
-		padding: 0;
-		overflow-x: auto;
-	}
-</style>

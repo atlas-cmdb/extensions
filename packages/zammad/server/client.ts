@@ -186,15 +186,17 @@ export class ZammadClient {
 			order_by: orderBy
 		});
 		const raw = Array.isArray(data) ? data : Array.isArray(data?.tickets) ? data.tickets : [];
-		const total = Number(
-			response.headers.get('x-total-count') ?? data?.total_count ?? data?.total ?? raw.length
-		);
+		const seen = (page - 1) * perPage + raw.length;
+		const known = Number(response.headers.get('x-total-count') ?? data?.total_count ?? data?.total ?? NaN);
+		// Most Zammad versions do not count search results; a full page means there may be more.
+		const more = Number.isFinite(known) ? seen < known : raw.length === perPage;
 		return {
 			items: raw.map((ticket: Record<string, any>) => this.summary(ticket, organizationId)),
 			page,
 			per_page: perPage,
 			count: raw.length,
-			total: Number.isFinite(total) ? total : raw.length
+			total: Number.isFinite(known) ? known : seen,
+			more
 		};
 	}
 
@@ -204,7 +206,7 @@ export class ZammadClient {
 		while (true) {
 			const result = await this.tickets(organizationId, page, 100);
 			tickets.push(...result.items);
-			if (result.count < result.per_page || page * result.per_page >= result.total) break;
+			if (!result.more) break;
 			page++;
 		}
 		return tickets;
