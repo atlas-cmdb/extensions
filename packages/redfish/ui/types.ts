@@ -52,3 +52,11 @@ export type AssetMatch = { id: string; name: string; description: string | null 
 
 export const failureMessage = (reason: unknown, fallback: string) =>
 	reason instanceof Error ? reason.message : fallback;
+
+export function healthVariant(health: string): 'success' | 'warning' | 'danger' | 'default' {
+	const value = health.toLowerCase();
+	return value === 'ok' ? 'success' : value === 'warning' ? 'warning' : value === 'critical' ? 'danger' : 'default';
+}
+
+export const formatDate = (value: string) =>
+	new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });

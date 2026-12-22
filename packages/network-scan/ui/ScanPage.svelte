@@ -2,7 +2,7 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
-	import { CheckboxInput, DataGrid, SearchBox, StatusBadge, type DataGridColumn } from '@atlas-cmdb/ui/components';
+	import { Button, CheckboxInput, DataGrid, EmptyState, Icon, SearchBox, StatusBadge, type DataGridColumn } from '@atlas-cmdb/ui/components';
 	import { failureMessage, formatTime, type PingRow, type ScanResults } from './types.js';
 
 	/**
@@ -63,34 +63,38 @@
 	{/if}
 {/snippet}
 
-<div class="atlas-stack">
-	<div class="atlas-row">
-		<div>
-			{#if current && current.total > 0}
-				<span class="atlas-muted">
-					<strong>{current.online}</strong> of {current.total} addresses online{#if current.last_scan}
-						· last scan {formatTime(current.last_scan)}{/if}
-				</span>
-			{/if}
-		</div>
-		<div class="atlas-row actions">
-			<CheckboxInput variant="checkbox" bind:value={onlineOnly}>Online only</CheckboxInput>
-			<button type="button" data-size="sm" onclick={refresh} disabled={loading || !atlas}>
-				{loading ? 'Refreshing…' : 'Refresh'}
-			</button>
-		</div>
-	</div>
+{#snippet refreshButton()}
+	<Button onclick={refresh} {loading} disabled={!atlas}>
+		{#if !loading}<Icon icon="arrow-clockwise" margin="right" />{/if}Refresh
+	</Button>
+{/snippet}
 
+<div class="atlas-stack">
 	{#if current?.total === 0}
-		<div class="atlas-card atlas-muted">
-			No scan results yet. Configure the subnets in the Network Scan settings of this organization
-			and run the <strong>Scan subnets</strong> job, or wait for its schedule.
+		<div class="atlas-card">
+			{#if failure}<p class="atlas-error" role="alert">{failure}</p>{/if}
+			<EmptyState
+				icon="broadcast"
+				title="Nothing scanned yet"
+				description="Enter the subnets in the settings of this extension and run the job “Scan subnets” there, or wait for its schedule."
+				actions={refreshButton}
+			/>
 		</div>
 	{:else}
-		{#if current?.truncated}
-			<p class="atlas-muted atlas-small">Showing the first {current.total} addresses.</p>
+		<div class="tools">
+			<div class="search">
+				<SearchBox size="lg" bind:value={search} placeholder="Search by address or asset…" aria-label="Search addresses" />
+			</div>
+			<CheckboxInput bind:value={onlineOnly}>Online only</CheckboxInput>
+			{@render refreshButton()}
+		</div>
+		{#if current}
+			<span class="atlas-muted atlas-small">
+				<strong>{current.online}</strong> of {current.total} addresses online{current.last_scan
+					? ` · last scan ${formatTime(current.last_scan)}`
+					: ''}{current.truncated ? ` · only the first ${current.total} are shown` : ''}
+			</span>
 		{/if}
-		<SearchBox size="lg" bind:value={search} placeholder="Search by address or asset…" aria-label="Search addresses" />
 		<DataGrid
 			label="Scanned addresses"
 			{columns}
@@ -105,7 +109,16 @@
 </div>
 
 <style>
-	.actions {
-		gap: var(--atlas-space-md);
+	p {
+		margin: 0;
+	}
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--atlas-space-sm) var(--atlas-space-md);
+	}
+	.search {
+		flex: 1 1 18rem;
 	}
 </style>

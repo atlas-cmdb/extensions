@@ -2,8 +2,8 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
-	import { DataGrid } from '@atlas-cmdb/ui/components';
-	import { failureMessage, userName, type HealthResult, type UserMappingData } from './types.js';
+	import { Button, Card, DataGrid, Icon, StatusBadge } from '@atlas-cmdb/ui/components';
+	import { failureMessage, ownerName, userName, type HealthResult, type UserMappingData } from './types.js';
 
 	/** Below the settings form: connection check, owner mappings and the Zammad-side setup. */
 	let { atlas }: { atlas?: AtlasContext } = $props();
@@ -58,6 +58,15 @@
 		}
 	}
 
+	async function copyUrl() {
+		try {
+			await navigator.clipboard.writeText(inboundUrl);
+			atlas?.toast('Copied', 'success');
+		} catch {
+			atlas?.toast('Copying is not allowed here. Select the address and copy it yourself.', 'danger');
+		}
+	}
+
 	async function remove(owner: string) {
 		if (!atlas) return;
 		try {
@@ -70,138 +79,162 @@
 </script>
 
 {#snippet removeButton(mapping: { id: string })}
-	<button type="button" data-size="sm" onclick={() => remove(mapping.id)}>Remove</button>
+	<Button size="sm" transparent title="Remove" aria-label="Remove the mapping of {mapping.id}" onclick={() => remove(mapping.id)}>
+		<Icon icon="trash" />
+	</Button>
+{/snippet}
+
+{#snippet connection()}
+	{#if healthFailure}
+		<StatusBadge label="Unavailable" variant="danger" dot />
+	{:else if health}
+		<StatusBadge label="Connected" variant="success" dot />
+	{/if}
+{/snippet}
+
+{#snippet packageState()}
+	{#if health && health.atlas_package !== null}
+		<StatusBadge
+			label={health.atlas_package ? 'Installed' : 'Not installed'}
+			variant={health.atlas_package ? 'success' : 'warning'}
+			dot
+		/>
+	{/if}
 {/snippet}
 
 <div class="atlas-stack">
-	<section class="atlas-card">
-		<h3>Zammad status</h3>
+	<Card title="Connection" header={connection}>
 		{#if healthFailure}
-			<p><span class="atlas-badge">Unavailable</span> <span class="atlas-error">{healthFailure}</span></p>
+			<p class="atlas-error" role="alert">{healthFailure}</p>
 		{:else if !health}
-			<p class="atlas-muted">Checking Zammad…</p>
+			<p class="atlas-muted" role="status"><Icon icon="arrow-repeat" spin margin="right" />Checking Zammad…</p>
 		{:else}
-			<p><span class="atlas-badge">Connected</span> {health.message}</p>
+			<p>{health.message}</p>
 			<p class="atlas-muted atlas-small">
 				{health.route === 'agent' ? 'Through an Atlas agent.' : 'Directly, with the API token.'}
-				{health.atlas_package === true
-					? 'The Atlas package is installed in Zammad: ticket links are managed there and from Atlas.'
-					: health.atlas_package === false
-						? 'The Atlas package is not installed in Zammad: tickets cannot be linked to assets until it is.'
-						: ''}
 			</p>
 		{/if}
-	</section>
+	</Card>
 
 	{#if canManage}
-		<section class="atlas-card">
-			<h3>User mappings</h3>
-			<p class="atlas-muted">
-				Link a Zammad owner identifier to a member of this Atlas organization. Ticket pages then show the Atlas profile.
-			</p>
-			{#if mappingFailure}
-				<p class="atlas-error">{mappingFailure}</p>
-			{:else if !data}
-				<p class="atlas-muted">Loading…</p>
-			{:else}
-				<form class="atlas-row form" onsubmit={(event) => (event.preventDefault(), save())}>
-					<label>
-						Zammad owner identifier
-						<input type="text" placeholder="User ID, login, or name" bind:value={zammadUserId} />
-					</label>
-					<label>
-						Atlas user
-						<select bind:value={atlasUserId}>
-							<option value="">Select a user…</option>
-							{#each data.members as member (member.id)}
-								<option value={member.id}>{userName(member)} · {member.email}</option>
-							{/each}
-						</select>
-					</label>
-					<button type="submit" data-variant="primary" disabled={saving || !zammadUserId.trim() || !atlasUserId}>
-						Save mapping
-					</button>
-				</form>
-				{#if unmapped.length}
-					<div>
-						<span class="atlas-muted atlas-small">Detected in recent tickets</span>
+		<Card
+			title="User mappings"
+			description="Link a Zammad user to a member of this organization. Tickets then show their Atlas profile."
+		>
+			<div class="atlas-stack">
+				{#if mappingFailure}
+					<p class="atlas-error" role="alert">{mappingFailure}</p>
+				{:else if !data}
+					<p class="atlas-muted" role="status"><Icon icon="arrow-repeat" spin margin="right" />Loading…</p>
+				{:else}
+					<form onsubmit={(event) => (event.preventDefault(), save())}>
+						<label>
+							Zammad user
+							<input type="text" placeholder="User ID, login, or name" bind:value={zammadUserId} />
+						</label>
+						<label>
+							Atlas user
+							<select bind:value={atlasUserId}>
+								<option value="">Select a user…</option>
+								{#each data.members as member (member.id)}
+									<option value={member.id}>{userName(member)} · {member.email}</option>
+								{/each}
+							</select>
+						</label>
+						<Button type="submit" variant="primary" loading={saving} disabled={!zammadUserId.trim() || !atlasUserId}>
+							Save mapping
+						</Button>
+					</form>
+					{#if unmapped.length}
 						<div class="chips">
+							<span class="atlas-muted atlas-small">From recent tickets:</span>
 							{#each unmapped as owner (owner)}
-								<button type="button" data-size="sm" onclick={() => (zammadUserId = owner)}>{owner}</button>
+								<Button size="xs" pill title={owner} onclick={() => (zammadUserId = owner)}>
+									<Icon icon="plus" margin="right" />{ownerName({ owner })}
+								</Button>
 							{/each}
 						</div>
-					</div>
+					{/if}
+					{#if mappings.length}
+						<DataGrid
+							plain
+							label="User mappings"
+							rows={mappings}
+							columns={[
+								{ id: 'id', header: 'Zammad user', sortable: true, wrap: true },
+								{ id: 'name', header: 'Atlas user', sortable: true },
+								{ id: 'email', header: 'Email', muted: true, hideBelow: 640 },
+								{ id: 'remove', header: '', cell: removeButton, width: 70, align: 'end' }
+							]}
+						/>
+					{/if}
 				{/if}
-				{#if mappings.length}
-					<DataGrid
-						plain
-						label="User mappings"
-						rows={mappings}
-						columns={[
-							{ id: 'id', header: 'Zammad owner', sortable: true, wrap: true },
-							{ id: 'name', header: 'Atlas user', sortable: true },
-							{ id: 'email', header: 'Email', muted: true, hideBelow: 640 },
-							{ id: 'remove', header: '', cell: removeButton, width: 100, align: 'end' }
-						]}
-					/>
-				{/if}
-			{/if}
-		</section>
+			</div>
+		</Card>
 	{/if}
 
-	<section class="atlas-card">
-		<h3>Zammad side: the Atlas package</h3>
-		<p>
-			With the Atlas package installed in Zammad, agents link tickets to Atlas assets in Zammad, and this extension shows
-			and changes those links. In the package's settings in Zammad, enter:
-		</p>
-		<ul>
-			<li>Atlas base URL: <code>{inboundUrl}</code></li>
-			<li>
-				Atlas token: create an inbound token on this extension's <strong>Configure</strong> page in Atlas and paste it
-				(it is shown once).
-			</li>
-			<li>
-				Webhook secret: the same value as <strong>Webhook secret</strong> above. Zammad signs its ticket-link
-				webhooks with it, so Atlas refreshes an asset's tickets at once.
-			</li>
-		</ul>
-		<p class="atlas-muted atlas-small">
-			Without the package, tickets cannot be linked to assets: the Tickets pages still work, the asset tab stays
-			empty.
-		</p>
-	</section>
+	<Card
+		title="Atlas package in Zammad"
+		description="With it, agents link tickets to Atlas assets in Zammad, and you change those links from Atlas too. Without it, the Tickets page still works."
+		header={packageState}
+	>
+		<p>Enter this in the settings of the package in Zammad:</p>
+		<dl>
+			<dt>Atlas base URL</dt>
+			<dd class="url">
+				<code>{inboundUrl}</code>
+				<Button size="sm" onclick={copyUrl}><Icon icon="clipboard" margin="right" />Copy</Button>
+			</dd>
+			<dt>Atlas token</dt>
+			<dd>
+				Create an inbound token on this extension's <strong>Configure</strong> page and paste it. It is shown once.
+			</dd>
+			<dt>Webhook secret</dt>
+			<dd>
+				The same value as <strong>Webhook secret</strong> above. Zammad signs its messages with it, so Atlas refreshes
+				an asset's tickets at once.
+			</dd>
+		</dl>
+	</Card>
 </div>
 
 <style>
-	h3,
-	p {
+	p,
+	dl,
+	dd {
 		margin: 0;
 	}
-	section {
-		display: grid;
-		gap: var(--atlas-space-sm);
-	}
-	.form {
-		align-items: flex-end;
-		justify-content: flex-start;
-		flex-wrap: wrap;
-	}
-	label {
-		display: grid;
-		gap: var(--atlas-space-xs);
-	}
-	.chips {
+	form {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--atlas-space-xs);
-		margin-top: var(--atlas-space-xs);
+		align-items: flex-end;
+		gap: var(--atlas-space-sm);
 	}
-	ul {
-		margin: 0;
-		padding-left: 1.2rem;
+	form label {
+		flex: 1 1 14rem;
+	}
+	.chips,
+	.url {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--atlas-space-xs) var(--atlas-space-sm);
+	}
+	dl {
+		display: grid;
+		gap: 0.15rem;
+		margin-top: var(--atlas-space-md);
+	}
+	dt {
+		font-weight: 600;
+	}
+	dd:not(:last-child) {
+		margin-bottom: var(--atlas-space-md);
 	}
 	code {
+		padding: 0.35rem 0.6rem;
+		border-radius: var(--atlas-radius-sm);
+		background: var(--atlas-color-surface-sunken);
 		overflow-wrap: anywhere;
 	}
 </style>

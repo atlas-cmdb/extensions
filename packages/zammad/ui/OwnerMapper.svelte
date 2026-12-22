@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
-	import { failureMessage, userName, type UserMappingData, type ZammadAtlasUser } from './types.js';
+	import { Button, Icon } from '@atlas-cmdb/ui/components';
+	import Person from './Person.svelte';
+	import { failureMessage, ownerName, userName, type UserMappingData, type ZammadAtlasUser } from './types.js';
 
 	/**
 	 * A Zammad user identifier with the Atlas user it is mapped to; managers can link or change
@@ -70,32 +72,23 @@
 	}
 </script>
 
-<span class="mapper">
-	<span class="identity">
-		{#if mappedUser}
-			<strong>{userName(mappedUser)}</strong>
-			<span class="atlas-muted atlas-small">{subtitle ?? mappedUser.email}</span>
-		{:else}
-			<strong>{owner}</strong>
-			<span class="atlas-muted atlas-small">{subtitle ?? 'Zammad user'}</span>
-		{/if}
-	</span>
+<Person name={ownerName({ owner })} user={mappedUser} {subtitle}>
 	{#if canManage && !editing}
-		<button type="button" data-size="sm" data-variant="link" onclick={edit}>
-			{mappedUser ? 'Change link' : 'Link Atlas user'}
+		<button type="button" class="link" data-variant="link" onclick={edit}>
+			{mappedUser ? 'Change' : 'Link to Atlas user'}
 		</button>
 	{/if}
-</span>
+</Person>
 
 {#if editing}
-	<div class="editor atlas-card">
+	<div class="editor">
 		{#if failure}
-			<span class="atlas-error">{failure}</span>
+			<span class="atlas-error" role="alert">{failure}</span>
 		{:else if !data}
-			<span class="atlas-muted">Loading…</span>
+			<span class="atlas-muted" role="status"><Icon icon="arrow-repeat" spin margin="right" />Loading…</span>
 		{:else}
 			<label>
-				Atlas user for <code>{owner}</code>
+				Atlas user for {ownerName({ owner })}
 				<select bind:value={selected}>
 					<option value="">Select a user…</option>
 					{#each data.members as member (member.id)}
@@ -104,48 +97,30 @@
 				</select>
 			</label>
 		{/if}
-		<div class="atlas-row">
-			<span>
-				{#if data?.mappings[owner] || mappedUser}
-					<button type="button" data-size="sm" data-variant="danger" disabled={busy} onclick={() => save(true)}>
-						Remove link
-					</button>
-				{/if}
-			</span>
-			<span class="actions">
-				<button type="button" data-size="sm" onclick={() => (editing = false)}>Cancel</button>
-				<button type="button" data-size="sm" data-variant="primary" disabled={busy || !selected} onclick={() => save()}>
-					Save link
-				</button>
-			</span>
+		<div class="actions">
+			<Button size="sm" variant="primary" loading={busy} disabled={!selected} onclick={() => save()}>Save</Button>
+			<Button size="sm" onclick={() => (editing = false)}>Cancel</Button>
+			{#if data?.mappings[owner] || mappedUser}
+				<Button size="sm" variant="danger" transparent disabled={busy} onclick={() => save(true)}>Remove link</Button>
+			{/if}
 		</div>
 	</div>
 {/if}
 
 <style>
-	.mapper {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--atlas-space-sm);
-		min-width: 0;
-	}
-	.identity {
-		display: inline-flex;
-		flex-direction: column;
-		min-width: 0;
-		overflow-wrap: anywhere;
+	.link {
+		font-size: var(--atlas-font-size-sm);
+		font-weight: 400;
 	}
 	.editor {
 		display: grid;
 		gap: var(--atlas-space-sm);
+		max-width: 26rem;
 		margin-top: var(--atlas-space-sm);
 	}
-	label {
-		display: grid;
-		gap: var(--atlas-space-xs);
-	}
 	.actions {
-		display: inline-flex;
+		display: flex;
+		flex-wrap: wrap;
 		gap: var(--atlas-space-xs);
 	}
 </style>

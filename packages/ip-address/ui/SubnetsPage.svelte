@@ -2,7 +2,7 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
-	import { DataGrid, SearchBox, type DataGridColumn, type GridValue } from '@atlas-cmdb/ui/components';
+	import { Button, DataGrid, EmptyState, Icon, SearchBox, type DataGridColumn, type GridValue } from '@atlas-cmdb/ui/components';
 	import { failureMessage, previewFields, type IpamSubnet, type IpamSubnets } from './types.js';
 
 	/**
@@ -41,28 +41,39 @@
 	}
 </script>
 
-<div class="atlas-stack">
-	<div class="atlas-row">
-		<div>
-			{#if current?.category}
-				<span class="atlas-muted">
-					Assets in <strong>{current.category.path.join(' / ') || current.category.name}</strong>
-				</span>
-			{/if}
-		</div>
-		<button type="button" data-size="sm" onclick={refresh} disabled={loading || !atlas}>
-			{loading ? 'Refreshing…' : 'Refresh'}
-		</button>
-	</div>
+{#snippet refreshButton()}
+	<Button onclick={refresh} {loading} disabled={!atlas}>
+		{#if !loading}<Icon icon="arrow-clockwise" margin="right" />{/if}Refresh
+	</Button>
+{/snippet}
 
+{#snippet none()}
+	<EmptyState icon="diagram-3" title="No subnets yet" description="Assets you add to the subnet category appear here." />
+{/snippet}
+
+<div class="atlas-stack">
 	{#if current && !current.category}
-		<div class="atlas-card atlas-muted">
-			No subnet category is configured. Choose one in the IP Address Management settings of this
-			organization.
+		<div class="atlas-card">
+			<EmptyState
+				icon="diagram-3"
+				title="No subnet category chosen"
+				description="Choose the category that holds your subnets in the settings of this extension."
+				actions={refreshButton}
+			/>
 		</div>
 	{:else}
-		{#if current?.subnets.length}
-			<SearchBox size="lg" bind:value={search} placeholder="Search subnets…" aria-label="Search subnets" />
+		<div class="tools">
+			<div class="search">
+				<SearchBox size="lg" bind:value={search} placeholder="Search subnets…" aria-label="Search subnets" />
+			</div>
+			{@render refreshButton()}
+		</div>
+		{#if current?.category}
+			<span class="atlas-muted atlas-small">
+				{current.subnets.length}
+				{current.subnets.length === 1 ? 'subnet' : 'subnets'} in
+				<strong>{current.category.path.join(' / ') || current.category.name}</strong>
+			</span>
 		{/if}
 		<DataGrid
 			label="Subnets"
@@ -71,8 +82,20 @@
 			{loading}
 			error={failure}
 			{search}
-			empty="The subnet category has no assets yet"
+			empty={none}
 			onactivate={(subnet) => atlas?.openAsset(subnet.id)}
 		/>
 	{/if}
 </div>
+
+<style>
+	.tools {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--atlas-space-sm);
+	}
+	.search {
+		flex: 1 1 14rem;
+	}
+</style>

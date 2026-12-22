@@ -120,6 +120,12 @@ export function stateVariant(state: string): 'success' | 'warning' | 'info' | 'd
 	return 'default';
 }
 
+/** Zammad numbers its priorities: "2 normal". */
+export function priorityName(priority: string): string {
+	const name = priority.replace(/^\d+\s+/, '');
+	return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
 export const userName = (user?: { given_name: string | null; family_name: string | null; email: string }) =>
 	[user?.given_name, user?.family_name].filter(Boolean).join(' ') || user?.email || 'Unknown user';
 

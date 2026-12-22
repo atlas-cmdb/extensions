@@ -2,7 +2,8 @@
 
 <script lang="ts">
 	import { count, type AssetTabContext, type AtlasContext } from '@atlas-cmdb/ui';
-	import { failureMessage, type AssetSystems } from './types.js';
+	import { Button, Card, EmptyState, Icon, StatusBadge } from '@atlas-cmdb/ui/components';
+	import { failureMessage, formatDate, healthVariant, type AssetSystems } from './types.js';
 
 	/**
 	 * The Redfish system linked to this asset with its live readings. Readings come from the
@@ -10,7 +11,7 @@
 	 */
 	let { atlas, context }: { atlas?: AtlasContext; context?: AssetTabContext } = $props();
 
-	const host = $host();
+	const element = $host();
 	let result = $state<AssetSystems | null>(null);
 	let failure = $state('');
 
@@ -25,7 +26,7 @@
 				if (stopped) return;
 				result = next;
 				failure = '';
-				count(host, next.systems.length);
+				count(element, next.systems.length);
 			} catch (reason) {
 				if (!stopped) failure = failureMessage(reason, 'Could not load the readings');
 			}
@@ -44,76 +45,112 @@
 
 <div class="atlas-stack">
 	{#if failure}
-		<p class="atlas-error" role="alert">{failure}</p>
+		<p class="atlas-error" role="alert"><Icon icon="exclamation-triangle" margin="right" />{failure}</p>
 	{/if}
 
 	{#if !result}
-		<p class="atlas-muted">Loading…</p>
+		{#if !failure}<p class="atlas-muted" role="status"><Icon icon="arrow-repeat" spin margin="right" />Loading…</p>{/if}
 	{:else if result.systems.length === 0}
-		<div class="atlas-card atlas-muted">
-			No Redfish system is linked to this asset. Link one on the
-			<button type="button" data-variant="link" onclick={() => atlas?.navigate('x/redfish/systems')}>Redfish page</button>.
-		</div>
+		<Card>
+			<EmptyState
+				icon="hdd-rack"
+				title="No Redfish system linked"
+				description="Link the server's system to this asset to see its live readings here."
+			>
+				{#snippet actions()}
+					<Button size="sm" onclick={() => atlas?.navigate('x/redfish/systems')}>Open Redfish systems</Button>
+				{/snippet}
+			</EmptyState>
+		</Card>
 	{:else}
 		{#each result.systems as system (system.id)}
-			<section class="atlas-card atlas-stack">
-				<div class="atlas-row">
-					<h3>{system.name ?? system.system_path}</h3>
-					<span class="atlas-muted atlas-small">{system.endpoint}</span>
-				</div>
+			{@const readings = readingsOf(system.id)}
+			<Card
+				title={system.name ?? system.system_path}
+				description={[system.manufacturer, system.model].filter(Boolean).join(' ') || undefined}
+			>
+				{#snippet header()}
+					{#if system.health}<StatusBadge label={system.health} variant={healthVariant(system.health)} dot />{/if}
+				{/snippet}
 				<dl>
-					<dt>Model</dt>
-					<dd>{[system.manufacturer, system.model].filter(Boolean).join(' ') || '–'}</dd>
-					<dt>Serial</dt>
-					<dd>{system.serial ?? '–'}</dd>
-					<dt>Discovered</dt>
-					<dd>{new Date(system.synced_at).toLocaleString()}</dd>
+					<div><dt>Serial number</dt><dd>{system.serial ?? '–'}</dd></div>
+					<div><dt>Endpoint</dt><dd>{system.endpoint}</dd></div>
+					<div><dt>Discovered</dt><dd>{formatDate(system.synced_at)}</dd></div>
 				</dl>
-				<table>
-					<tbody>
-						{#each readingsOf(system.id) as reading (reading.name)}
-							<tr>
-								<td>{reading.name}</td>
-								<td><span class="atlas-badge" data-status={reading.status}>{format(reading.value, reading.unit)}</span></td>
-							</tr>
+				{#if readings.length}
+					<h4>Live readings</h4>
+					<ul>
+						{#each readings as reading (reading.name)}
+							<li>
+								<span class="atlas-muted atlas-small">{reading.name}</span>
+								<span class="value">
+									{format(reading.value, reading.unit)}
+									{#if reading.status === 'warning' || reading.status === 'critical'}
+										<StatusBadge size="xs" label={reading.status === 'critical' ? 'Critical' : 'Warning'} variant={healthVariant(reading.status)} />
+									{/if}
+								</span>
+							</li>
 						{/each}
-					</tbody>
-				</table>
-			</section>
+					</ul>
+				{:else}
+					<p class="atlas-muted">No readings available.</p>
+				{/if}
+			</Card>
 		{/each}
 	{/if}
 </div>
 
 <style>
-	h3,
+	h4,
 	p,
-	dl {
+	dl,
+	dd,
+	ul {
 		margin: 0;
 	}
 
-	dl {
+	h4 {
+		margin: var(--atlas-space-lg) 0 var(--atlas-space-sm);
+	}
+
+	dl,
+	ul {
 		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: var(--atlas-space-xs) var(--atlas-space-md);
+		grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr));
+		gap: var(--atlas-space-md);
 	}
 
 	dt {
 		color: var(--atlas-color-text-muted);
+		font-size: var(--atlas-font-size-sm);
 	}
 
 	dd {
-		margin: 0;
+		overflow-wrap: anywhere;
 	}
 
-	.atlas-badge[data-status='ok'] {
-		color: var(--color-success);
+	ul {
+		gap: var(--atlas-space-sm);
+		padding: 0;
+		list-style: none;
 	}
 
-	.atlas-badge[data-status='warning'] {
-		color: var(--color-warning);
+	li {
+		display: flex;
+		flex-direction: column;
+		padding: 0.65rem 0.85rem;
+		border: 1px solid var(--atlas-color-border);
+		border-radius: var(--atlas-radius-md);
+		overflow-wrap: anywhere;
 	}
 
-	.atlas-badge[data-status='critical'] {
-		color: var(--color-danger);
+	.value {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--atlas-space-sm);
+		font-size: 1.05rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
 	}
 </style>

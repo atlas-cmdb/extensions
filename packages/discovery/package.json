@@ -7,7 +7,7 @@
 	"license": "MIT",
 	"scripts": {
 		"test": "vitest run",
-		"check": "tsc --noEmit -p tsconfig.json"
+		"check": "tsc --noEmit -p tsconfig.json && svelte-check --tsconfig ./tsconfig.ui.json --compiler-warnings options_missing_custom_element:ignore --fail-on-warnings"
 	},
 	"dependencies": {
 		"@atlas-cmdb/ui": "^0.5.0"
@@ -15,6 +15,7 @@
 	"devDependencies": {
 		"@atlas-cmdb/extension-sdk": "^0.8.0",
 		"@types/node": "^24.0.0",
+		"svelte-check": "^4.8.2",
 		"typescript": "^5.9.0",
 		"vitest": "^4.0.0"
 	},

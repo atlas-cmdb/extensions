@@ -2,11 +2,12 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
-	import { DataGrid, SearchBox, StatusBadge, type DataGridColumn, type GridSort } from '@atlas-cmdb/ui/components';
+	import { DataGrid, EmptyState, SearchBox, StatusBadge, type DataGridColumn, type GridSort } from '@atlas-cmdb/ui/components';
 	import {
 		failureMessage,
 		formatDate,
 		ownerName,
+		priorityName,
 		stateVariant,
 		timeAgo,
 		type ZammadPaginatedTickets,
@@ -29,17 +30,11 @@
 	const columns: DataGridColumn<ZammadTicketSummary>[] = [
 		{ id: 'number', header: 'Number', sortable: true, sortFirst: 'desc', width: 100, muted: true, list: 'meta' },
 		{ id: 'title', header: 'Title', grow: 3, minWidth: 180, list: 'title' },
-		{ id: 'state_id', header: 'Status', cell: status, sortable: true, width: 110, list: 'status' },
-		{ id: 'priority', header: 'Priority', value: priority, width: 100, hideBelow: 900 },
+		{ id: 'state_id', header: 'Status', cell: status, sortable: true, width: 150, list: 'status' },
+		{ id: 'priority', header: 'Priority', value: (ticket) => priorityName(ticket.priority), width: 100, hideBelow: 900 },
 		{ id: 'owner_id', header: 'Owner', value: ownerName, sortable: true, minWidth: 140, hideBelow: 640, list: 'meta' },
 		{ id: 'updated_at', header: 'Updated', cell: updated, sortable: true, sortFirst: 'desc', width: 175, muted: true, list: 'end' }
 	];
-
-	/** Zammad numbers its priorities: "2 normal". */
-	function priority(ticket: ZammadTicketSummary) {
-		const name = ticket.priority.replace(/^\d+\s+/, '');
-		return name.charAt(0).toUpperCase() + name.slice(1);
-	}
 
 	async function load(offset = 0) {
 		if (!atlas) return;
@@ -87,6 +82,18 @@
 	<span title={formatDate(ticket.updated_at)}>{timeAgo(ticket.updated_at) || formatDate(ticket.updated_at)}</span>
 {/snippet}
 
+{#snippet none()}
+	{#if query.trim()}
+		<EmptyState icon="search" title="No tickets found" description="Try other words, or a ticket number." />
+	{:else}
+		<EmptyState
+			icon="ticket-perforated"
+			title="No tickets"
+			description="The connected Zammad account cannot see any tickets."
+		/>
+	{/if}
+{/snippet}
+
 <div class="atlas-stack">
 	<SearchBox
 		size="lg"
@@ -100,7 +107,7 @@
 		rows={items}
 		{loading}
 		error={failure}
-		empty={query.trim() ? 'No tickets found' : 'The Zammad account has no accessible tickets'}
+		empty={none}
 		bind:sort
 		onsort={() => load()}
 		onmore={more ? () => load(next) : null}

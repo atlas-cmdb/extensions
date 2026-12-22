@@ -2,6 +2,7 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
+	import { Icon, Progress } from '@atlas-cmdb/ui/components';
 	import { failureMessage, formatTime, type ScanSummary } from './types.js';
 
 	/** Dashboard widget: addresses online of those scanned, and when the last scan ran. */
@@ -40,8 +41,13 @@
 	{:else if summary.total === 0}
 		<span class="atlas-muted">No scan results yet</span>
 	{:else}
-		<span class="count">{summary.online}<span class="atlas-muted total">/{summary.total}</span></span>
-		<span class="atlas-muted atlas-small">online</span>
+		<span class="count">
+			<Icon icon="broadcast" />
+			<span>{summary.online}<span class="atlas-muted total">{` of ${summary.total} online`}</span></span>
+		</span>
+		<span class="bar">
+			<Progress value={summary.online} max={summary.total} barHeight="6px" aria-label="Addresses online" />
+		</span>
 		{#if summary.last_scan}
 			<span class="atlas-muted atlas-small">Last scan {formatTime(summary.last_scan)}</span>
 		{/if}
@@ -68,9 +74,23 @@
 	}
 
 	.count {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
 		font-size: 1.8rem;
 		font-weight: 700;
 		line-height: 1;
+	}
+
+	.count :global(.atlas-icon) {
+		color: var(--atlas-color-primary);
+		font-size: 1.4rem;
+	}
+
+	.bar {
+		width: 100%;
+		max-width: 16rem;
+		margin: 0.35rem 0 0.15rem;
 	}
 
 	.total {

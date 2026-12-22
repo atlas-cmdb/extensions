@@ -11,6 +11,7 @@
 <Inventory
 	{atlas}
 	{data}
+	icon="box-seam"
 	product="component"
 	products="components"
 	owners={data?.owners === 1 ? 'application' : 'applications'}
