@@ -1,6 +1,6 @@
 {
 	"name": "@atlas-cmdb/ext-network-scan",
-	"version": "1.2.0",
+	"version": "1.2.1",
 	"private": true,
 	"type": "module",
 	"description": "Network Scan for Atlas CMDB: pings subnets through Atlas agents",
