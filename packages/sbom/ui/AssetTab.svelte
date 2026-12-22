@@ -2,7 +2,7 @@
 
 <script lang="ts">
 	import { count, type AssetTabContext, type AtlasContext } from '@atlas-cmdb/ui';
-	import { DataGrid, SearchBox } from '@atlas-cmdb/ui/components';
+	import { Button, DataGrid, EmptyState, Icon, SearchBox } from '@atlas-cmdb/ui/components';
 	import { readSbom } from '../server/cyclonedx.js';
 	import type { AssetView } from '../server/sbom.js';
 
@@ -67,32 +67,48 @@
 	}
 </script>
 
+{#snippet importButton()}
+	<Button size="sm" variant={view?.imported ? undefined : 'primary'} loading={busy} onclick={() => picker?.click()}>
+		<Icon icon="upload" margin="right" />{view?.imported ? 'Replace SBOM' : 'Import SBOM'}
+	</Button>
+{/snippet}
+
+<input bind:this={picker} type="file" accept=".json,application/json" hidden onchange={upload} aria-label="CycloneDX file" />
+
 <div class="atlas-stack">
-	{#if failure}<p class="atlas-error" role="alert">{failure}</p>{/if}
+	{#if failure}<p class="atlas-error" role="alert"><Icon icon="exclamation-triangle" margin="right" />{failure}</p>{/if}
 	{#if !view}
-		{#if !failure}<p class="atlas-muted">Loading…</p>{/if}
+		{#if !failure}<DataGrid label="Components" rows={null} columns={[{ id: 'name', header: 'Component' }, { id: 'version', header: 'Version' }]} />{/if}
+	{:else if !view.imported && !view.entries.length}
+		<div class="atlas-card">
+			<EmptyState
+				icon="box-seam"
+				title="No SBOM yet"
+				description={view.can_edit
+					? 'Add a CycloneDX JSON file to see which libraries this application uses.'
+					: 'The libraries this application uses appear here once an editor adds its SBOM.'}
+				actions={view.can_edit ? importButton : undefined}
+			/>
+		</div>
 	{:else}
 		<div class="tools">
 			{#if view.imported}
-				<span class="atlas-muted">
+				<span class="atlas-muted"><Icon icon="box-seam" margin="right" />
 					{[view.imported.application, view.imported.version].filter(Boolean).join(' ') || 'SBOM'}, imported
 					{new Date(view.imported.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
 					{view.imported.via === 'pipeline' ? 'by a pipeline' : ''}
 				</span>
-			{:else}
-				<span class="atlas-muted">No SBOM yet. Add a CycloneDX JSON file to see which libraries this application uses.</span>
 			{/if}
 			<span class="space"></span>
 			{#if view.can_edit}
-				{#if view.imported}<button type="button" disabled={busy} onclick={remove}>Remove</button>{/if}
-				<button type="button" data-variant={view.imported ? undefined : 'primary'} disabled={busy} onclick={() => picker?.click()}>
-					{busy ? 'Working…' : view.imported ? 'Replace SBOM' : 'Import SBOM'}
-				</button>
-				<input bind:this={picker} type="file" accept=".json,application/json" hidden onchange={upload} aria-label="CycloneDX file" />
+				{#if view.imported}
+					<Button size="sm" disabled={busy} onclick={remove}><Icon icon="trash" margin="right" />Remove</Button>
+				{/if}
+				{@render importButton()}
 			{/if}
 		</div>
 		{#if view.entries.length}
-			<SearchBox size="lg" aria-label="Search components" placeholder="Search {view.entries.length} components" bind:value={search} />
+			<SearchBox size="lg" aria-label="Search components" placeholder="Search {view.entries.length} {view.entries.length === 1 ? 'component' : 'components'}…" bind:value={search} />
 			<DataGrid
 				label="Components"
 				rows={view.entries}

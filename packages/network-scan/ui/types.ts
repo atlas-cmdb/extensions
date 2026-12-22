@@ -28,4 +28,4 @@ export const failureMessage = (reason: unknown, fallback: string) =>
 	reason instanceof Error ? reason.message : fallback;
 
 export const formatTime = (value: string | null) =>
-	value ? new Date(value).toLocaleString() : '';
+	value ? new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : '';

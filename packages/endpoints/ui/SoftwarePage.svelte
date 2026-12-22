@@ -11,6 +11,7 @@
 <Inventory
 	{atlas}
 	{data}
+	icon="laptop"
 	product="product"
 	products="products"
 	owners={data?.owners === 1 ? 'endpoint' : 'endpoints'}

@@ -2,6 +2,7 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
+	import { Icon } from '@atlas-cmdb/ui/components';
 	import { failureMessage, type IpamSummary } from './types.js';
 
 	/** Dashboard widget: number of subnets in the configured category. */
@@ -40,7 +41,7 @@
 	{:else if !summary.category}
 		<span class="atlas-muted">No subnet category configured</span>
 	{:else}
-		<span class="count">{summary.count}</span>
+		<span class="count"><Icon icon="diagram-3" />{summary.count}</span>
 		<span class="atlas-muted atlas-small"
 			>{summary.count === 1 ? 'subnet' : 'subnets'} in {summary.category.name}</span
 		>
@@ -67,8 +68,16 @@
 	}
 
 	.count {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
 		font-size: 1.8rem;
 		font-weight: 700;
 		line-height: 1;
+	}
+
+	.count :global(.atlas-icon) {
+		color: var(--atlas-color-primary);
+		font-size: 1.4rem;
 	}
 </style>

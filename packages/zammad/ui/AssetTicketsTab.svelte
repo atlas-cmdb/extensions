@@ -2,9 +2,14 @@
 
 <script lang="ts">
 	import { count, type AssetTabContext, type AtlasContext } from '@atlas-cmdb/ui';
+	import { Button, DataGrid, EmptyState, Icon, StatusBadge, type DataGridColumn } from '@atlas-cmdb/ui/components';
+	import Finder from './Finder.svelte';
 	import {
 		failureMessage,
 		formatDate,
+		priorityName,
+		stateVariant,
+		timeAgo,
 		type AssetTickets,
 		type ZammadPaginatedTickets,
 		type ZammadTicketSummary
@@ -13,11 +18,9 @@
 	/** Asset tab: the Zammad tickets linked to this asset, with a count badge on the tab. */
 	let { atlas, context }: { atlas?: AtlasContext; context?: AssetTabContext } = $props();
 
-	const host = $host();
+	const element = $host();
 	let result = $state<AssetTickets | null>(null);
 	let failure = $state('');
-	let search = $state('');
-	let found = $state<ZammadTicketSummary[]>([]);
 	let busy = $state(false);
 	const canEdit = $derived(!!atlas?.user.permissions.includes('content:edit'));
 	const assetId = $derived(context?.asset.id);
@@ -27,7 +30,7 @@
 		try {
 			result = await atlas.api.call<AssetTickets>('asset-tickets', { asset_id: assetId });
 			failure = '';
-			count(host, result.tickets.length);
+			count(element, result.tickets.length);
 		} catch (reason) {
 			failure = failureMessage(reason, 'Could not load Zammad tickets.');
 		}
@@ -37,112 +40,105 @@
 		load();
 	});
 
-	async function findTickets() {
-		if (!atlas || !search.trim()) return;
-		try {
-			const page = await atlas.api.call<ZammadPaginatedTickets>('tickets', { text: search, limit: 10 });
-			const linked = new Set(result?.tickets.map((ticket) => ticket.id));
-			found = page.items.filter((ticket) => !linked.has(ticket.id));
-		} catch (reason) {
-			atlas.toast(failureMessage(reason, 'Could not search tickets.'), 'danger');
-		}
+	async function findTickets(text: string) {
+		const page = await atlas!.api.call<ZammadPaginatedTickets>('tickets', { text, limit: 10 });
+		const linked = new Set(result?.tickets.map((ticket) => ticket.id));
+		return page.items.filter((ticket) => !linked.has(ticket.id));
 	}
 
 	async function change(ticket: ZammadTicketSummary, link: boolean) {
-		if (!atlas || !assetId || busy) return;
-		if (!link && !(await atlas.confirm(`Unlink ticket #${ticket.number} from this asset?`))) return;
+		if (!atlas || !assetId || busy) return false;
+		if (!link && !(await atlas.confirm(`Unlink ticket #${ticket.number} from this asset?`))) return false;
 		busy = true;
 		try {
 			await atlas.api.call(link ? 'link-ticket' : 'unlink-ticket', { ticket_id: ticket.id, asset_id: assetId });
-			found = [];
-			search = '';
 			atlas.toast(link ? `Ticket #${ticket.number} linked` : `Ticket #${ticket.number} unlinked`, 'success');
 			await load();
+			return true;
 		} catch (reason) {
 			atlas.toast(failureMessage(reason, 'Could not change the link.'), 'danger');
+			return false;
 		} finally {
 			busy = false;
 		}
 	}
+
+	const columns = $derived<DataGridColumn<ZammadTicketSummary>[]>([
+		{ id: 'title', header: 'Title', cell: title, sortable: true, grow: 3, minWidth: 200, list: 'title' },
+		{ id: 'state', header: 'Status', cell: status, sortable: true, width: 150, list: 'status' },
+		{ id: 'priority', header: 'Priority', value: (ticket) => priorityName(ticket.priority), width: 100, hideBelow: 700, muted: true },
+		{ id: 'updated_at', header: 'Updated', cell: updated, sortable: true, sortFirst: 'desc', width: 150, muted: true, hideBelow: 560, list: 'meta' },
+		{ id: 'actions', header: '', cell: actions, width: 100, align: 'end', list: 'end' }
+	]);
 </script>
 
-<section class="atlas-stack">
-	<div>
-		<h3>Zammad tickets</h3>
-		<span class="atlas-muted atlas-small">
-			Tickets linked to this asset in Zammad.
-		</span>
-	</div>
+{#snippet title(ticket: ZammadTicketSummary)}
+	{ticket.title} <span class="number">#{ticket.number}</span>
+{/snippet}
 
-	{#if failure}
+{#snippet status(ticket: ZammadTicketSummary)}
+	<StatusBadge label={ticket.state} variant={stateVariant(ticket.state)} />
+{/snippet}
+
+{#snippet updated(ticket: ZammadTicketSummary)}
+	<span title={formatDate(ticket.updated_at)}>{timeAgo(ticket.updated_at) || formatDate(ticket.updated_at)}</span>
+{/snippet}
+
+{#snippet actions(ticket: ZammadTicketSummary)}
+	<Button size="sm" transparent href={ticket.zammad_url} target="_blank" rel="noreferrer" title="Open in Zammad" aria-label="Open ticket #{ticket.number} in Zammad">
+		<Icon icon="box-arrow-up-right" />
+	</Button>
+	{#if canEdit && result?.source === 'package'}
+		<Button size="sm" transparent disabled={busy} title="Unlink" aria-label="Unlink ticket #{ticket.number}" onclick={() => change(ticket, false)}>
+			<Icon icon="x-lg" />
+		</Button>
+	{/if}
+{/snippet}
+
+{#snippet none()}
+	<EmptyState
+		icon="ticket-perforated"
+		title="No tickets linked"
+		description="Tickets that are linked to this asset in Zammad appear here."
+		compact
+	/>
+{/snippet}
+
+<div class="atlas-stack">
+	{#if result?.source === 'missing'}
 		<div class="atlas-card">
-			<strong>Could not load tickets</strong>
-			<p class="atlas-error" role="alert">{failure}</p>
+			<EmptyState
+				icon="plug"
+				title="Tickets cannot be linked yet"
+				description="Install the Atlas package in Zammad first. The settings of this extension show what to enter there."
+			/>
 		</div>
-	{:else if !result}
-		<p class="atlas-muted">Loading live tickets…</p>
-	{:else if result.source === 'missing'}
-		<div class="atlas-card atlas-muted">
-			The Atlas package is not installed in Zammad, so tickets cannot be linked to assets yet. Install it in
-			Zammad; this extension's settings panel shows what to enter.
-		</div>
-	{:else if result.tickets.length === 0}
-		<div class="atlas-card atlas-muted">No Zammad ticket references this asset.</div>
 	{:else}
-		{#each result.tickets as ticket (ticket.id)}
-			<div class="atlas-card ticket">
-				<div>
-					<strong>#{ticket.number} · {ticket.title}</strong>
-					<span class="atlas-muted atlas-small block">
-						{ticket.group ?? 'No group'} · Updated {formatDate(ticket.updated_at)}
-					</span>
-				</div>
-				<div class="atlas-row">
-					<span><span class="atlas-badge">{ticket.state}</span> <span class="atlas-badge">{ticket.priority}</span></span>
-					<span class="actions">
-						<button type="button" data-size="sm" onclick={() => atlas?.navigate(`x/zammad/tickets/${ticket.id}`)}>Details</button>
-						<a href={ticket.zammad_url} target="_blank" rel="noreferrer">Zammad ↗</a>
-						{#if canEdit && result.source === 'package'}
-							<button type="button" data-size="sm" disabled={busy} onclick={() => change(ticket, false)}>Unlink</button>
-						{/if}
-					</span>
-				</div>
-			</div>
-		{/each}
+		{#if result && canEdit}
+			<Finder
+				placeholder="Find a ticket to link…"
+				nothing="No other ticket found"
+				disabled={busy}
+				find={findTickets}
+				name={(ticket) => `#${ticket.number} · ${ticket.title}`}
+				onlink={(ticket) => change(ticket, true)}
+			/>
+		{/if}
+		<DataGrid
+			label="Zammad tickets"
+			{columns}
+			rows={result?.tickets}
+			error={failure}
+			empty={none}
+			onactivate={(ticket) => atlas?.navigate(`x/zammad/tickets/${ticket.id}`)}
+		/>
 	{/if}
-
-	{#if result && canEdit && result.source === 'package'}
-		<form class="atlas-row link" onsubmit={(event) => (event.preventDefault(), findTickets())}>
-			<input type="search" placeholder="Find a ticket to link…" bind:value={search} />
-			<button type="submit" data-size="sm">Search</button>
-		</form>
-		{#each found as ticket (ticket.id)}
-			<div class="atlas-row">
-				<span>#{ticket.number} · {ticket.title}</span>
-				<button type="button" data-size="sm" data-variant="primary" disabled={busy} onclick={() => change(ticket, true)}>Link</button>
-			</div>
-		{/each}
-	{/if}
-</section>
+</div>
 
 <style>
-	h3,
-	p {
-		margin: 0;
-	}
-	.ticket {
-		display: grid;
-		gap: var(--atlas-space-sm);
-	}
-	.block {
-		display: block;
-	}
-	.actions {
-		display: inline-flex;
-		align-items: center;
-		gap: var(--atlas-space-sm);
-	}
-	.link {
-		justify-content: flex-start;
+	.number {
+		margin-left: var(--atlas-space-xs);
+		color: var(--atlas-color-text-muted);
+		font-weight: 400;
 	}
 </style>

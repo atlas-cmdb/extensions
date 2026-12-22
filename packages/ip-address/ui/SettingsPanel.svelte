@@ -2,6 +2,7 @@
 
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
+	import { Button, Card, Icon, StatusBadge } from '@atlas-cmdb/ui/components';
 	import { failureMessage, type IpamSummary } from './types.js';
 
 	/** Shown below the settings form: what the extension reads, with a link to the overview. */
@@ -19,37 +20,49 @@
 	});
 </script>
 
-<section class="atlas-stack">
-	<h3>IP Address Management</h3>
+<Card title="Subnets" description="The assets this extension shows as subnets">
+	{#snippet header()}
+		{#if summary}
+			<StatusBadge
+				label={summary.category ? 'Ready' : 'Not set up'}
+				variant={summary.category ? 'success' : 'warning'}
+				dot
+			/>
+		{/if}
+	{/snippet}
 	{#if failure}
-		<p class="atlas-error" role="alert">Could not read the subnet category: {failure}</p>
+		<p class="atlas-error" role="alert">
+			<Icon icon="exclamation-triangle" margin="right" />Could not read the subnet category: {failure}
+		</p>
 	{:else if !summary}
-		<p class="atlas-muted">Loading…</p>
+		<p class="atlas-muted" role="status"><Icon icon="arrow-repeat" spin margin="right" />Loading…</p>
 	{:else if !summary.category}
-		<p class="atlas-muted">
-			No subnet category is configured yet. Choose the category that holds your subnets under
-			<strong>Subnet Category</strong> above and save.
+		<p>
+			Choose the category that holds your subnets under <strong>Subnet Category</strong> above and save.
 		</p>
 	{:else}
-		<p>
-			Reading <strong>{summary.count}</strong>
-			{summary.count === 1 ? 'subnet' : 'subnets'} from
-			<strong>{summary.category.path.join(' / ') || summary.category.name}</strong>.
-		</p>
-		<button type="button" data-variant="primary" onclick={() => atlas?.navigate('x/ip-address/subnets')}>
-			Open subnet overview
-		</button>
+		<div class="found">
+			<p>
+				<strong>{summary.count}</strong>
+				{summary.count === 1 ? 'subnet' : 'subnets'} in
+				<strong>{summary.category.path.join(' / ') || summary.category.name}</strong>
+			</p>
+			<Button size="sm" onclick={() => atlas?.navigate('x/ip-address/subnets')}>
+				Open subnets<Icon icon="arrow-right" margin="left" />
+			</Button>
+		</div>
 	{/if}
-</section>
+</Card>
 
 <style>
-	section {
-		align-items: flex-start;
-		gap: var(--atlas-space-sm);
-	}
-
-	h3,
 	p {
 		margin: 0;
+	}
+	.found {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: var(--atlas-space-sm) var(--atlas-space-md);
 	}
 </style>

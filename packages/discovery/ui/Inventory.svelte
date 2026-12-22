@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { AtlasContext } from '@atlas-cmdb/ui';
-	import { DataGrid } from '@atlas-cmdb/ui/components';
+	import { DataGrid, EmptyState, SearchBox } from '@atlas-cmdb/ui/components';
+	import type { IconName } from '@atlas-cmdb/ui/components';
 	import type { Found, Product } from '../src/inventory.js';
 
 	/** Searches products by name and version, and shows which assets have them. */
@@ -10,7 +11,8 @@
 		product,
 		products,
 		owners,
-		empty
+		empty,
+		icon = 'inbox'
 	}: {
 		atlas?: AtlasContext;
 		data?: Found;
@@ -21,6 +23,7 @@
 		owners: string;
 		/** shown when nothing has been collected yet */
 		empty: string;
+		icon?: IconName;
 	} = $props();
 
 	let fresh = $state<Found | null>(null);
@@ -57,7 +60,7 @@
 
 {#snippet name(item: Product)}
 	{item.name}
-	{#if item.kind}<span class="atlas-muted atlas-small">{item.kind}</span>{/if}
+	{#if item.kind}<span class="kind atlas-muted atlas-small">{item.kind}</span>{/if}
 {/snippet}
 
 {#snippet details(item: Product)}
@@ -77,18 +80,22 @@
 {/snippet}
 
 {#if current && !current.owners}
-	<div class="atlas-card atlas-muted">{empty}</div>
+	<div class="atlas-card"><EmptyState {icon} title="No {products} yet" description={empty} /></div>
 {:else}
 	<div class="atlas-stack">
 		<div class="tools">
-			<label>Name <input type="search" placeholder="Part of the name" bind:value={text} oninput={search} /></label>
-			<label>Version <input type="search" class="short" placeholder="Any" bind:value={version} oninput={search} /></label>
-			<span class="atlas-muted atlas-small" role="status">
-				{busy || !current
-					? 'Searching…'
-					: `${current.total} ${current.total === 1 ? product : products} found, ${current.owners} ${owners} searched`}
-			</span>
+			<div class="name">
+				<SearchBox size="lg" aria-label="Name" placeholder="Search {products} by name…" bind:value={text} oninput={search} />
+			</div>
+			<div class="number">
+				<SearchBox size="lg" icon="tag" aria-label="Version" placeholder="Any version" bind:value={version} oninput={search} />
+			</div>
 		</div>
+		<span class="atlas-muted atlas-small" role="status">
+			{busy || !current
+				? 'Searching…'
+				: `${current.total} ${current.total === 1 ? product : products} found, ${current.owners} ${owners} searched`}
+		</span>
 		<DataGrid
 			label={products}
 			rows={current?.products}
@@ -113,15 +120,17 @@
 	.tools {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: end;
-		gap: var(--atlas-space-md);
+		gap: var(--atlas-space-sm);
 	}
-	.tools input {
-		width: 18rem;
-		max-width: 100%;
+	.name {
+		flex: 3 1 16rem;
 	}
-	.tools input.short {
-		width: 9rem;
+	.number {
+		flex: 1 1 10rem;
+	}
+	.kind {
+		margin-left: var(--atlas-space-xs);
+		font-weight: 400;
 	}
 	p {
 		margin: 0;
