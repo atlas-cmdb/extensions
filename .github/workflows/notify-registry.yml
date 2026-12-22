@@ -11,7 +11,18 @@ name: notify registry
 # them this workflow warns and the hourly schedule picks the release up.
 on:
   workflow_run:
-    workflows: [ip-address, network-scan, redfish, zammad]
+    workflows:
+      - aws
+      - azure
+      - endpoints
+      - hypervisors
+      - ip-address
+      - kubernetes
+      - network
+      - network-scan
+      - redfish
+      - sbom
+      - zammad
     types: [completed]
 
 permissions: {}

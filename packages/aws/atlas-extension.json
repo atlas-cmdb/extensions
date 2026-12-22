@@ -1,0 +1,173 @@
+{
+	"id": "aws",
+	"name": "AWS",
+	"version": "1.0.0",
+	"publisher": "datalab",
+	"description": "Registers EC2 instances, RDS databases, load balancers and VPCs of an AWS account, with a read-only access key.",
+	"icon": "cloud",
+	"homepage": "https://github.com/atlas-cmdb/extensions/tree/main/packages/aws",
+	"atlasApi": "^1.6",
+	"scopes": [
+		"category:read",
+		"asset:read",
+		"asset:write",
+		"assets:reconcile",
+		"relation:read",
+		"relation:write",
+		"net:host:ec2.eu-central-1.amazonaws.com:443",
+		"net:host:rds.eu-central-1.amazonaws.com:443",
+		"net:host:elasticloadbalancing.eu-central-1.amazonaws.com:443",
+		"net:host:ec2.eu-central-2.amazonaws.com:443",
+		"net:host:rds.eu-central-2.amazonaws.com:443",
+		"net:host:elasticloadbalancing.eu-central-2.amazonaws.com:443",
+		"net:host:ec2.eu-north-1.amazonaws.com:443",
+		"net:host:rds.eu-north-1.amazonaws.com:443",
+		"net:host:elasticloadbalancing.eu-north-1.amazonaws.com:443",
+		"net:host:ec2.eu-south-1.amazonaws.com:443",
+		"net:host:rds.eu-south-1.amazonaws.com:443",
+		"net:host:elasticloadbalancing.eu-south-1.amazonaws.com:443",
+		"net:host:ec2.eu-west-1.amazonaws.com:443",
+		"net:host:rds.eu-west-1.amazonaws.com:443",
+		"net:host:elasticloadbalancing.eu-west-1.amazonaws.com:443",
+		"net:host:ec2.eu-west-2.amazonaws.com:443",
+		"net:host:rds.eu-west-2.amazonaws.com:443",
+		"net:host:elasticloadbalancing.eu-west-2.amazonaws.com:443",
+		"net:host:ec2.eu-west-3.amazonaws.com:443",
+		"net:host:rds.eu-west-3.amazonaws.com:443",
+		"net:host:elasticloadbalancing.eu-west-3.amazonaws.com:443",
+		"net:host:ec2.us-east-1.amazonaws.com:443",
+		"net:host:rds.us-east-1.amazonaws.com:443",
+		"net:host:elasticloadbalancing.us-east-1.amazonaws.com:443",
+		"net:host:ec2.us-east-2.amazonaws.com:443",
+		"net:host:rds.us-east-2.amazonaws.com:443",
+		"net:host:elasticloadbalancing.us-east-2.amazonaws.com:443",
+		"net:host:ec2.us-west-2.amazonaws.com:443",
+		"net:host:rds.us-west-2.amazonaws.com:443",
+		"net:host:elasticloadbalancing.us-west-2.amazonaws.com:443",
+		"net:host:ec2.ca-central-1.amazonaws.com:443",
+		"net:host:rds.ca-central-1.amazonaws.com:443",
+		"net:host:elasticloadbalancing.ca-central-1.amazonaws.com:443",
+		"net:host:ec2.ap-southeast-1.amazonaws.com:443",
+		"net:host:rds.ap-southeast-1.amazonaws.com:443",
+		"net:host:elasticloadbalancing.ap-southeast-1.amazonaws.com:443",
+		"net:host:ec2.ap-southeast-2.amazonaws.com:443",
+		"net:host:rds.ap-southeast-2.amazonaws.com:443",
+		"net:host:elasticloadbalancing.ap-southeast-2.amazonaws.com:443",
+		"net:host:sts.amazonaws.com:443"
+	],
+	"settings": [
+		{
+			"name": "access-key-id",
+			"label": "Access key ID",
+			"type": "text",
+			"required": true
+		},
+		{
+			"name": "secret-access-key",
+			"label": "Secret access key",
+			"type": "secret",
+			"description": "Of an IAM user that may only read: sts:GetCallerIdentity, ec2:DescribeInstances, ec2:DescribeVpcs, rds:DescribeDBInstances and elasticloadbalancing:DescribeLoadBalancers",
+			"required": true
+		},
+		{
+			"name": "regions",
+			"label": "Regions",
+			"type": "list",
+			"description": "Choose from eu-central-1, eu-central-2, eu-north-1, eu-south-1, eu-west-1, eu-west-2, eu-west-3, us-east-1, us-east-2, us-west-2, ca-central-1, ap-southeast-1, ap-southeast-2",
+			"required": true
+		},
+		{
+			"name": "instance-category",
+			"label": "Category for virtual machines",
+			"type": "category",
+			"required": true
+		},
+		{
+			"name": "database-category",
+			"label": "Category for databases",
+			"type": "category",
+			"description": "Optional"
+		},
+		{
+			"name": "balancer-category",
+			"label": "Category for load balancers",
+			"type": "category",
+			"description": "Optional"
+		},
+		{
+			"name": "network-category",
+			"label": "Category for VPCs",
+			"type": "category",
+			"description": "Optional"
+		},
+		{
+			"name": "account-category",
+			"label": "Category for the account",
+			"type": "category",
+			"description": "Optional"
+		}
+	],
+	"storage": {
+		"collections": {
+			"seen": {
+				"indexes": [
+					"source"
+				]
+			},
+			"links": {
+				"indexes": [
+					"source"
+				]
+			}
+		}
+	},
+	"jobs": [
+		{
+			"name": "discover",
+			"title": "Read the AWS account",
+			"schedule": "@hourly",
+			"timeoutSeconds": 1800
+		}
+	],
+	"fields": [
+		{
+			"name": "kind",
+			"label": "Kind",
+			"type": "text"
+		},
+		{
+			"name": "region",
+			"label": "Region",
+			"type": "text",
+			"searchable": true
+		},
+		{
+			"name": "resource_id",
+			"label": "Resource ID",
+			"type": "text",
+			"searchable": true
+		},
+		{
+			"name": "size",
+			"label": "Size",
+			"type": "text"
+		},
+		{
+			"name": "address",
+			"label": "Address",
+			"type": "text",
+			"searchable": true
+		},
+		{
+			"name": "engine",
+			"label": "Engine",
+			"type": "text"
+		}
+	],
+	"contributes": {
+		"categoryToggle": {
+			"label": "Cloud details",
+			"description": "Shows the kind, region, resource ID, size and address read from the cloud."
+		}
+	}
+}

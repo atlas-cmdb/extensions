@@ -36,7 +36,11 @@ export function pingStat(result: PingResult) {
 }
 
 /** A record of the `pings` collection, keyed by ip: the ping_stat plus when it last answered. */
-export type PingRecord = ReturnType<typeof pingStat> & { last_seen: string | null };
+export type PingRecord = ReturnType<typeof pingStat> & {
+	last_seen: string | null;
+	reconcile_site?: string;
+	asset_id?: string | null;
+};
 
 // ---- addresses (parseCidr as in Atlas' agent action catalog, so both accept the same) ----
 

@@ -1,6 +1,7 @@
 import {
 	AtlasApiError,
 	ExtensionError,
+	type ExtensionRecord,
 	type FunctionContext,
 	type JobContext
 } from '@atlas-cmdb/extension-sdk/server';
@@ -23,6 +24,7 @@ import {
 	entryReadings,
 	isFinished,
 	saveSystems,
+	systemKey,
 	systemPaths,
 	type RedfishResource,
 	type Target
@@ -70,16 +72,81 @@ async function findEndpoint(ctx: Ctx, endpoint: string) {
 	return record;
 }
 
+type Reconciled = { status: 'created' | 'updated' | 'unchanged'; asset_id: string; name: string }
+	| { status: 'ambiguous' }
+	| { status: 'deleted'; asset_id: string };
+
+// Links written before automatic reconciliation was available were all chosen by an editor.
+const manuallyLinked = (data: SystemData) => data.manual_link ?? !!data.asset_id;
+
+async function reconcileSystems(ctx: Ctx, records: ExtensionRecord<SystemData>[], jobId: string) {
+	const category = typeof ctx.settings['reconcile-category'] === 'string'
+		? ctx.settings['reconcile-category'].trim()
+		: '';
+	if (!category) return null;
+
+	const pending = records.filter(({ data }) => !manuallyLinked(data));
+	const store = systems(ctx);
+	let ambiguous = 0;
+	let failure: string | null = null;
+	for (let offset = 0; offset < pending.length; offset += 200) {
+		const batch = pending.slice(offset, offset + 200);
+		try {
+			const { items } = await ctx.api.post<{ items: Reconciled[] }>('assets/reconcile', {
+				source: { agent_job_id: jobId },
+				items: batch.map(({ data }) => {
+					const serial = typeof data.serial === 'string' ? data.serial.trim() : '';
+					const name = typeof data.name === 'string' ? data.name.trim() : '';
+					return {
+						external_id: systemKey(data.endpoint, data.system_path),
+						category,
+						...(serial && serial.length <= 500 && { identifiers: { serial_number: serial } }),
+						create_name: (name || `${data.endpoint}${data.system_path}`).slice(0, 500)
+					};
+				})
+			});
+			for (const [index, item] of items.entries()) {
+				if (item.status === 'ambiguous') {
+					ambiguous++;
+					continue;
+				}
+				// removed in Atlas: nothing to link to
+				if (item.status === 'deleted') continue;
+				const record = await store.get(batch[index]!.id);
+				if (!manuallyLinked(record.data) &&
+					(record.data.asset_id !== item.asset_id || record.data.asset_name !== item.name))
+					await store.replace(record.id, {
+						...record.data,
+						asset_id: item.asset_id,
+						asset_name: item.name,
+						manual_link: false
+					});
+			}
+		} catch (error) {
+			failure ??= `Asset reconciliation failed: ${message(error)}`;
+		}
+	}
+	return [failure, ambiguous ? `${ambiguous} system(s) matched multiple assets` : null]
+		.filter(Boolean).join('. ') || null;
+}
+
+async function syncSystems(ctx: Ctx, endpoint: string, jobId: string, resources: RedfishResource[]) {
+	const saved = await saveSystems(systems(ctx), endpoint, resources);
+	const error = await reconcileSystems(ctx, saved, jobId);
+	return { saved, error };
+}
+
 /** Save the systems of a finished discovery, refusing an endpoint without any. */
-async function finishDiscovery(ctx: Ctx, endpoint: string, jobId: string): Promise<number> {
-	let saved: string[];
+async function finishDiscovery(ctx: Ctx, endpoint: string, jobId: string) {
+	let synced;
 	try {
-		saved = await saveSystems(systems(ctx), endpoint, await ctx.api.agents.results<RedfishResource>(jobId));
+		synced = await syncSystems(ctx, endpoint, jobId, await ctx.api.agents.results<RedfishResource>(jobId));
 	} catch (error) {
 		throw new ExtensionError(502, `Could not discover ${endpoint}: ${message(error)}`);
 	}
-	if (saved.length === 0) throw new ExtensionError(502, `No Redfish systems were found at ${endpoint}.`);
-	return saved.length;
+	if (synced.saved.length === 0)
+		throw new ExtensionError(502, `No Redfish systems were found at ${endpoint}.`);
+	return { count: synced.saved.length, error: synced.error };
 }
 
 export async function listSystems(ctx: Ctx): Promise<SystemsView> {
@@ -130,8 +197,8 @@ export async function addEndpoint(input: unknown, ctx: Ctx): Promise<AddResult> 
 	}
 	if (job.status !== 'succeeded')
 		throw new ExtensionError(502, `Could not discover ${endpoint}: ${job.error ?? job.status}`);
-	const count = await finishDiscovery(ctx, endpoint, job.id);
-	await endpoints(ctx).put(endpointKey(endpoint), record(null));
+	const { count, error } = await finishDiscovery(ctx, endpoint, job.id);
+	await endpoints(ctx).put(endpointKey(endpoint), { ...record(null), error });
 	return { endpoint, systems: count };
 }
 
@@ -146,8 +213,10 @@ export async function discoveryStatus(input: unknown, ctx: Ctx): Promise<AddResu
 	try {
 		if (job.status !== 'succeeded')
 			throw new ExtensionError(502, `Could not discover ${endpoint}: ${job.error ?? job.status}`);
-		const count = await finishDiscovery(ctx, record.data.endpoint, job.id);
-		await endpoints(ctx).put(record.key!, { ...record.data, job_id: null, synced_at: new Date().toISOString() });
+		const { count, error } = await finishDiscovery(ctx, record.data.endpoint, job.id);
+		await endpoints(ctx).put(record.key!, {
+			...record.data, job_id: null, synced_at: new Date().toISOString(), error
+		});
 		return { endpoint, systems: count };
 	} catch (error) {
 		await endpoints(ctx).delete(record.id);
@@ -181,7 +250,9 @@ async function setLink(ctx: Ctx, systemId: unknown, asset: { id: string; name: s
 		if (error instanceof AtlasApiError && error.status === 404) throw new ExtensionError(404, 'System not found.');
 		throw error;
 	}
-	const data = { ...record.data, asset_id: asset?.id ?? null, asset_name: asset?.name ?? null };
+	const data = {
+		...record.data, asset_id: asset?.id ?? null, asset_name: asset?.name ?? null, manual_link: true
+	};
 	await systems(ctx).replace(record.id, data);
 	return { ...data, id: record.id } satisfies RedfishSystem;
 }
@@ -258,19 +329,21 @@ export async function discover(ctx: Ctx & Pick<JobContext, 'log'>) {
 		const { endpoint } = record.data;
 		ctx.log(`Querying ${endpoint} via an agent`);
 		try {
-			const { results } = await ctx.api.agents.run<RedfishResource>('redfish.get', discoveryParams(endpoint), {
+			const { job, results } = await ctx.api.agents.run<RedfishResource>('redfish.get', discoveryParams(endpoint), {
 				tags: to.tags,
 				credential: to.credential,
 				timeoutSeconds: DISCOVERY_SECONDS
 			});
-			const saved = await saveSystems(systems(ctx), endpoint, results);
-			for (const name of saved) ctx.log(`Found ${name}`);
+			const { saved, error } = await syncSystems(ctx, endpoint, job.id, results);
+			for (const { data } of saved)
+				ctx.log(`Found ${data.name ?? data.system_path} (${data.model ?? 'unknown model'})`);
+			if (error) ctx.log(`${endpoint}: ${error}`);
 			discovered += saved.length;
 			await endpoints(ctx).put(record.key!, {
 				...record.data,
 				job_id: null,
 				synced_at: new Date().toISOString(),
-				error: null
+				error
 			});
 		} catch (error) {
 			failed++;
